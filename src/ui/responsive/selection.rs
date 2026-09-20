@@ -324,7 +324,11 @@ fn draw_grave(
             && ctx.session.economy.bones >= skeleton.bones_cost
             && ctx.session.economy.mana >= skeleton.mana_cost
             && ctx.session.phase == GamePhase::Playing,
-        ButtonTone::Positive,
+        if plot.status == PlotStatus::Dug {
+            ButtonTone::Positive
+        } else {
+            ButtonTone::Secondary
+        },
         pointer,
     ) {
         actions.push(UiAction::Raise(UndeadKind::Skeleton));

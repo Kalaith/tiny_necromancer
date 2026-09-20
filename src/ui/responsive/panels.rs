@@ -155,6 +155,7 @@ fn draw_compact_build_panel(
                 && !ctx.session.has_building(kind)
                 && !ctx.session.building_in_progress(kind)
                 && e.bones >= def.bones_cost
+                && e.mana >= def.mana_cost
                 && e.wood >= def.wood_cost,
             ButtonTone::Primary,
             pointer,
