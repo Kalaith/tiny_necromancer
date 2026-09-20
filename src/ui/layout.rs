@@ -59,7 +59,7 @@ impl UiLayout {
                 | Panel::More
         );
         let preferred_sheet_height = if management {
-            height * 0.62
+            (height * 0.62).max(390.0)
         } else {
             height * 0.46
         };

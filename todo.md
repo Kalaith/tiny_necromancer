@@ -24,8 +24,10 @@ Visually inspected existing captures in `docs/verification/`:
 
 These were the audit baseline. The current implementation now has fresh native
 captures at 1280 × 720, 800 × 600, and 360 × 640 in `docs/verification/`, plus
-focused layout, responsive, and input-ownership tests. Live embedded-browser
-touch and display-scaling coverage remains explicitly tracked by UI-11.
+focused layout, responsive, and input-ownership tests. A second pass added
+selection-aware framing, compact operational warnings, and specific resource
+blockers. Live embedded-browser touch and display-scaling coverage remains
+explicitly tracked by UI-11.
 
 Implement in order: establish the screen contract, recompose the surfaces and
 camera, secure input ownership/recovery, then simplify information and feedback.
@@ -112,9 +114,9 @@ remove costs, meaningful warnings, access to help, or recovery controls.
   - **Verify:** At all target sizes, tap adjacent graves/workers, pan to each
     map edge, zoom to both limits, recenter, open/close an inspector, resize,
     and place/cancel near edges. Check picking at browser/display scaling.
-    This pass verified the derived bounds, visible controls, and native captures,
-    not live pan limits. **Remaining:** establish the useful default focus and
-    complete edge/resize/touch verification in the browser.
+    This pass verified selection-aware default focus, derived bounds, visible
+    controls, and native captures, not live pan limits. **Remaining:** complete
+    edge/resize/touch verification in the browser.
 
 - [x] **UI-04 — Make drawn surfaces own input and make modals exclusive.**
   - **Depends on:** Share the geometry introduced by UI-02; prioritize before
@@ -223,8 +225,8 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     no Notable corpse, research prerequisites/shortages, kiln awaiting input,
     no Refine worker, active and full queues, cancellation/refund, and completed
     production. Use current-state feedback that survives notification expiry.
-    **Remaining:** align every disabled research/production action with a
-    specific blocker and complete the dense-state browser checks.
+    **Remaining:** align every disabled production action with a specific
+    blocker and complete the dense-state browser checks.
 
 - [ ] **UI-08 — Give dense management screens deliberate disclosure and readable flow.**
   - **Depends on:** UI-02/UI-06/UI-07; restructure before shrinking type.
@@ -256,8 +258,8 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     queue, district route gap and active market contract. Scroll/tap to the last
     item and close without issuing an underlying map action. Check narrow
     readability visually rather than preserving the test's 9-pixel expectation.
-    **Remaining:** add readable scrolling/paging for overflowing management
-    content; the current Domain capture still clips its final action.
+    **Remaining:** add readable scrolling/paging for overflowing Notes, market,
+    and production content; Domain now fits its final action at 800 × 600.
 
 - [ ] **UI-09 — Separate fading events from persistent, actionable current warnings.**
   - **Depends on:** UI-02/UI-08; retain history and recovery routes.
@@ -285,8 +287,9 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     reopen its history, then trigger storage full, missing kiln input, blocked
     route and pressure escalation. Tap each warning to its source, resolve it,
     and confirm it clears without suppressing another urgent warning.
-    **Remaining:** provide the compact current-warning tray and verify source
-    navigation and expiry across the dense operational states.
+    **Remaining:** verify source navigation, expiry, and resolution across the
+    dense operational states; the compact collapsed strip now exposes the first
+    current warning before Domain unlock.
 
 - [ ] **UI-10 — Replace permanent teaching and technical copy with reopenable contextual help.**
   - **Depends on:** UI-06 establishes the visible action names.
@@ -316,7 +319,8 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     dismiss/reopen help, load a progressed save, select a dug grave, and check
     title/loading/error copy at all agreed sizes.
     **Remaining:** replace the remaining persistent teaching lines with
-    dismissible, reopenable prompts tied to the current action.
+    dismissible, reopenable prompts tied to the current action; title/startup
+    copy and the More-surface help route are now game-facing.
 
 ### Further inspection and final verification (not established defects)
 

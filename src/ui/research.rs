@@ -111,8 +111,13 @@ fn draw_research_choices(
             dark::TEXT_BRIGHT,
         );
         let cost = technology.cost(&ctx.data.config);
+        let cost_text = if affordable {
+            format!("Cost · {}", cost.label())
+        } else {
+            missing_research_cost(ctx, cost)
+        };
         draw_text_block(
-            &format!("Cost · {}", cost.label()),
+            &cost_text,
             rect.x + 270.0,
             y + 11.0,
             190.0,
@@ -178,6 +183,17 @@ fn draw_research_choices(
         0.0,
         dark::TEXT_DIM,
     );
+}
+
+fn missing_research_cost(ctx: &UiContext<'_>, cost: crate::data::ResearchCost) -> String {
+    let mut missing = Vec::new();
+    if ctx.session.economy.bones < cost.bones {
+        missing.push(format!("B{} bones", cost.bones - ctx.session.economy.bones));
+    }
+    if ctx.session.economy.mana < cost.mana {
+        missing.push(format!("M{} mana", cost.mana - ctx.session.economy.mana));
+    }
+    format!("Need {}", missing.join(" + "))
 }
 pub(super) fn draw_zones_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAction>) {
     let domain_unlocked = ctx

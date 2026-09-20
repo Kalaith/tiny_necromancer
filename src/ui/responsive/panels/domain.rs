@@ -156,7 +156,7 @@ fn draw_domain_actions(
     sheet: Rect,
 ) {
     if virtual_button(
-        Rect::new(sheet.x + 16.0, sheet.y + 252.0, sheet.w - 32.0, 44.0),
+        Rect::new(sheet.x + 16.0, sheet.y + 248.0, sheet.w - 32.0, 44.0),
         super::super::compact_policy_label(ctx.session.stewardship_policy),
         ctx.session.phase == GamePhase::Playing,
         ButtonTone::Secondary,
@@ -165,7 +165,7 @@ fn draw_domain_actions(
         actions.push(UiAction::CycleStewardshipPolicy);
     }
     if virtual_button(
-        Rect::new(sheet.x + 16.0, sheet.y + 300.0, sheet.w - 32.0, 44.0),
+        Rect::new(sheet.x + 16.0, sheet.y + 294.0, sheet.w - 32.0, 44.0),
         "Quiet ward · -8 suspicion",
         ctx.session.phase == GamePhase::Playing
             && ctx.session.economy.ward_charges > 0
@@ -192,7 +192,7 @@ fn draw_domain_actions(
         let Some(target) = alert.target else { return };
         let action = compact_advisory_action(ctx, target);
         if virtual_button(
-            Rect::new(sheet.x + 16.0, sheet.y + 348.0, sheet.w - 32.0, 44.0),
+            Rect::new(sheet.x + 16.0, sheet.y + 340.0, sheet.w - 32.0, 44.0),
             compact_advisory_label(alert.title),
             true,
             ButtonTone::Warning,

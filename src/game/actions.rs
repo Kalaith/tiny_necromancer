@@ -5,7 +5,6 @@ use crate::engine::{corpses, jobs, movement, progression, suspicion, trade};
 use crate::state::{GamePhase, GameSession, Selection, Technology, Zone};
 use crate::ui::{self, CameraZoom, DomainOverlay, DomainOverlays, Panel, UiAction};
 use macroquad::prelude::*;
-use macroquad_toolkit::camera::CameraTransform;
 use macroquad_toolkit::persistence::{
     load_from_slot_with_migration, save_to_slot_with_version, slot_exists,
 };
@@ -60,6 +59,7 @@ impl Game {
         self.session = GameSession::new(&self.data.config);
         self.session.begin();
         self.tick_accumulator = 0.0;
+        self.camera_focus_pending = true;
         self.motions.reset(&self.session);
         self.animation.reset();
         self.panel = Panel::None;
@@ -129,8 +129,7 @@ impl Game {
     }
 
     fn center_camera(&mut self) {
-        self.camera =
-            CameraTransform::new(Vec2::ZERO, self.camera.zoom()).expect("valid camera reset");
+        self.camera_focus_pending = true;
     }
 
     fn start_research(&mut self, technology: Technology) {
@@ -486,6 +485,7 @@ impl Game {
                 self.motions.reset(&self.session);
                 self.animation.reset();
                 self.tick_accumulator = 0.0;
+                self.camera_focus_pending = true;
                 self.panel = Panel::None;
                 self.sheet_collapsed = true;
                 self.placement = None;

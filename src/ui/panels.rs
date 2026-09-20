@@ -508,6 +508,7 @@ fn draw_build_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiA
 
 fn draw_undead_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAction>) {
     let rect = Rect::new(350.0, 460.0, 580.0, 146.0);
+    let e = &ctx.session.economy;
     draw_surface(
         rect,
         &SurfaceStyle::new(Color::new(0.055, 0.065, 0.065, 0.97))
@@ -552,15 +553,25 @@ fn draw_undead_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<Ui
     ) {
         actions.push(UiAction::Raise(UndeadKind::BruteSkeleton));
     }
-    if !ctx
+    let has_notable = ctx
         .session
         .economy
         .corpses
         .iter()
-        .any(|corpse| corpse.quality == crate::state::CorpseQuality::Notable)
-    {
+        .any(|corpse| corpse.quality == crate::state::CorpseQuality::Notable);
+    let mut brute_blockers = Vec::new();
+    if !has_notable {
+        brute_blockers.push("a Notable corpse".to_owned());
+    }
+    if e.bones < brute.bones_cost {
+        brute_blockers.push(format!("B{} bones", brute.bones_cost - e.bones));
+    }
+    if e.mana < brute.mana_cost {
+        brute_blockers.push(format!("M{} mana", brute.mana_cost - e.mana));
+    }
+    if !brute_blockers.is_empty() {
         draw_text_block(
-            "Brute unavailable · requires a Notable corpse.",
+            &format!("Brute unavailable · need {}.", brute_blockers.join(", ")),
             rect.x + 282.0,
             rect.y + 96.0,
             280.0,

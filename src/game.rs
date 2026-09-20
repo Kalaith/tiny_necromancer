@@ -28,6 +28,7 @@ pub struct Game {
     notifications: NotificationManager,
     camera: CameraTransform,
     camera_drag: Option<Vec2>,
+    camera_focus_pending: bool,
     touch_gesture: TouchGesture,
     touch_camera_owned: bool,
     touch_claimed: bool,
@@ -108,6 +109,7 @@ impl Game {
             notifications,
             camera,
             camera_drag: None,
+            camera_focus_pending: true,
             touch_gesture: TouchGesture::new(),
             touch_camera_owned: false,
             touch_claimed: false,
@@ -192,6 +194,14 @@ impl Game {
         );
         let mouse = viewport.mouse_position();
         let rect = layout.world_rect;
+        let tile_size = (rect.w / self.session.world_width() as f32)
+            .min(rect.h / self.session.world_height() as f32);
+        if self.camera_focus_pending && self.session.phase != GamePhase::MainMenu {
+            let focus = self.camera_focus_target(tile_size);
+            self.camera =
+                CameraTransform::new(focus, self.camera.zoom()).expect("valid focused camera");
+            self.camera_focus_pending = false;
+        }
         let touch_frame = self.touch_gesture.update();
         self.touch_claimed = false;
         if touch_frame.active {
@@ -236,8 +246,6 @@ impl Game {
         } else {
             self.camera_drag = None;
         }
-        let tile_size = (rect.w / self.session.world_width() as f32)
-            .min(rect.h / self.session.world_height() as f32);
         let map_half = vec2(
             self.session.world_width() as f32 * tile_size * 0.5,
             self.session.world_height() as f32 * tile_size * 0.5,
@@ -247,6 +255,38 @@ impl Game {
             CameraBounds::new(-map_half, map_half),
             CameraBoundsPolicy::KeepVisible { pixels: 0.0 },
         );
+    }
+
+    fn camera_focus_target(&self, tile_size: f32) -> Vec2 {
+        let tile = match self.session.world.selected {
+            Some(Selection::Grave(index)) => self
+                .session
+                .world
+                .plots
+                .get(index)
+                .map(|plot| plot.position),
+            Some(Selection::Worker(index)) => self
+                .session
+                .workforce
+                .workers
+                .get(index)
+                .map(|worker| worker.position),
+            Some(Selection::Building(index)) => self
+                .session
+                .world
+                .buildings
+                .get(index)
+                .map(|building| building.position),
+            Some(Selection::Ground(tile)) => Some(tile),
+            Some(Selection::Necromancer) => Some(self.session.world.necromancer_position),
+            None => Some(self.session.world.stockpile_position()),
+        }
+        .unwrap_or_else(|| self.session.world.stockpile_position());
+        let map_center = vec2(
+            self.session.world_width() as f32 * 0.5,
+            self.session.world_height() as f32 * 0.5,
+        );
+        (vec2(tile.x as f32 + 0.5, tile.y as f32 + 0.5) - map_center) * tile_size
     }
 
     pub fn draw(&mut self) {

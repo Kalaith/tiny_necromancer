@@ -301,9 +301,25 @@ fn draw_compact_undead_panel(
         .corpses
         .iter()
         .any(|corpse| corpse.quality == crate::state::CorpseQuality::Notable);
+    let mut brute_blockers = Vec::new();
     if !has_notable {
+        brute_blockers.push("a Notable corpse".to_owned());
+    }
+    if ctx.session.economy.bones < brute.bones_cost {
+        brute_blockers.push(format!(
+            "B{} bones",
+            brute.bones_cost - ctx.session.economy.bones
+        ));
+    }
+    if ctx.session.economy.mana < brute.mana_cost {
+        brute_blockers.push(format!(
+            "M{} mana",
+            brute.mana_cost - ctx.session.economy.mana
+        ));
+    }
+    if !brute_blockers.is_empty() {
         draw_text_block(
-            "Brute unavailable · requires a Notable corpse.",
+            &format!("Brute unavailable · need {}.", brute_blockers.join(", ")),
             sheet.x + 16.0,
             sheet.y + 184.0,
             sheet.w - 32.0,
@@ -342,8 +358,20 @@ fn draw_compact_research_panel(
             dark::TEXT_BRIGHT,
         );
         let cost = technology.cost(&ctx.data.config);
+        let cost_text = if affordable {
+            format!("Cost · {}", cost.label())
+        } else {
+            let mut missing = Vec::new();
+            if ctx.session.economy.bones < cost.bones {
+                missing.push(format!("B{} bones", cost.bones - ctx.session.economy.bones));
+            }
+            if ctx.session.economy.mana < cost.mana {
+                missing.push(format!("M{} mana", cost.mana - ctx.session.economy.mana));
+            }
+            format!("Need {}", missing.join(" + "))
+        };
         draw_text_block(
-            &format!("Cost · {}", cost.label()),
+            &cost_text,
             sheet.x + 16.0,
             y + 43.0,
             sheet.w - 124.0,
@@ -405,7 +433,7 @@ fn draw_compact_research_panel(
     );
 }
 
-fn compact_advisory_label(title: &str) -> &'static str {
+pub(super) fn compact_advisory_label(title: &str) -> &'static str {
     match title {
         "Patrol coverage" => "Staff patrol",
         "Work district idle" => "Assign work",
@@ -416,7 +444,7 @@ fn compact_advisory_label(title: &str) -> &'static str {
     }
 }
 
-fn compact_advisory_action(ctx: &UiContext<'_>, target: Selection) -> UiAction {
+pub(super) fn compact_advisory_action(ctx: &UiContext<'_>, target: Selection) -> UiAction {
     match target {
         Selection::Worker(index) => UiAction::SelectWorker(index),
         Selection::Ground(tile) => UiAction::SelectTile(tile),

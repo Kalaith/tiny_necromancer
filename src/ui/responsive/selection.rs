@@ -277,8 +277,14 @@ fn draw_grave(
     ) {
         actions.push(UiAction::AssignJob(JobKind::Dig));
     }
+    let hint = match plot.status {
+        PlotStatus::Ready => ctx.data.text.grave_ready_hint.as_str(),
+        PlotStatus::Digging => "Excavation is underway. Select the worker to change its order.",
+        PlotStatus::Dug => ctx.data.text.grave_open_hint.as_str(),
+        PlotStatus::Locked => "Unlock this grave from Build when the clearing is ready.",
+    };
     draw_text_block(
-        ctx.data.text.grave_ready_hint.as_str(),
+        hint,
         sheet.x + 16.0,
         sheet.y + 178.0,
         sheet.w - 32.0,

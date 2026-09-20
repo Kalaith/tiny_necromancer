@@ -50,6 +50,7 @@ fn management_sheets_grow_for_touch_sized_lists() {
                 .sheet_rect
                 .h
     );
+    assert!(layout.sheet_rect.h >= 390.0);
     assert!(layout.world_rect.h >= 128.0);
 }
 

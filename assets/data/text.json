@@ -1,5 +1,5 @@
 {
-  "new_game": "A fresh graveyard is ready. Start with Dig Graves.",
+  "new_game": "A fresh graveyard is ready. Select Grave 01, then tap Assign Dig.",
   "victory": "The tiny operation has reached its finish line.",
   "assets_loaded": "Cemetery ready; {count} authored textures loaded",
   "movement_cancelled_feed": "The necromancer holds position; movement cancelled.",

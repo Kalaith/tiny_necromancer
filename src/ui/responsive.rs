@@ -93,6 +93,25 @@ fn draw_compact_collapsed_sheet(
         0.0,
         dark::TEXT_BRIGHT,
     );
+    let warning = crate::engine::alerts::collect(ctx.session, ctx.data)
+        .into_iter()
+        .find_map(|alert| {
+            alert
+                .target
+                .map(|target| (alert.title, panels::compact_advisory_action(ctx, target)))
+        });
+    if let Some((title, _)) = warning.as_ref() {
+        draw_text_block(
+            &format!("Current warning · {title}"),
+            sheet.x + 16.0,
+            sheet.y + 38.0,
+            (sheet.w - 148.0).max(80.0),
+            16.0,
+            11.0,
+            0.0,
+            dark::WARNING,
+        );
+    }
     let action_rect = Rect::new(sheet.right() - 124.0, sheet.y + 10.0, 108.0, 44.0);
     if let Some(kind) = ctx.zone_mode {
         if compact_virtual_button(
@@ -118,13 +137,21 @@ fn draw_compact_collapsed_sheet(
         }
     } else if compact_virtual_button(
         action_rect,
-        "Open actions",
+        if warning.is_some() {
+            "Open warning"
+        } else {
+            "Open actions"
+        },
         true,
         ButtonTone::Primary,
         12.0,
         pointer,
     ) {
-        actions.push(UiAction::ToggleCompactSheet);
+        if let Some((_, action)) = warning {
+            actions.push(action);
+        } else {
+            actions.push(UiAction::ToggleCompactSheet);
+        }
     }
 }
 

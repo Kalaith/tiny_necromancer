@@ -1,3 +1,4 @@
+use macroquad::prelude::vec2;
 use tiny_necromancer::state::*;
 use tiny_necromancer::ui::*;
 
@@ -40,4 +41,28 @@ fn domain_overlays_keep_zones_visible_and_toggle_independently() {
     assert!(!overlays.zones);
     assert!(overlays.routes);
     assert!(overlays.pressure);
+}
+
+#[test]
+fn camera_gestures_belong_to_the_world_not_overlaid_controls() {
+    let layout = UiLayout::for_dimensions_with_sheet(360.0, 640.0, Panel::None, true);
+
+    assert!(!camera_input_owned(
+        vec2(180.0, 260.0),
+        &layout,
+        Panel::None,
+        false
+    ));
+    assert!(camera_input_owned(
+        vec2(20.0, 96.0),
+        &layout,
+        Panel::None,
+        false
+    ));
+    assert!(camera_input_owned(
+        vec2(180.0, 604.0),
+        &layout,
+        Panel::None,
+        false
+    ));
 }
