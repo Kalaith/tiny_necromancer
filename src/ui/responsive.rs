@@ -34,6 +34,10 @@ pub(super) fn draw_compact_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
         draw_compact_phase_overlay(&ctx, pointer, &mut actions);
         return actions;
     }
+    if ctx.sheet_collapsed && ctx.panel == Panel::None && ctx.session.phase != GamePhase::Paused {
+        draw_compact_collapsed_sheet(&ctx, pointer, &mut actions);
+        return actions;
+    }
     draw_compact_sheet(&ctx, pointer, &mut actions);
     if pointer.released
         && ctx.session.phase == GamePhase::Playing
@@ -52,6 +56,76 @@ pub(super) fn draw_compact_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
         }
     }
     actions
+}
+
+fn draw_compact_collapsed_sheet(
+    ctx: &UiContext<'_>,
+    pointer: Pointer,
+    actions: &mut Vec<UiAction>,
+) {
+    let sheet = ctx.layout.sheet_rect;
+    draw_surface(
+        sheet,
+        &SurfaceStyle::new(Color::new(0.045, 0.055, 0.055, 0.98))
+            .with_border(1.0, Color::new(0.58, 0.70, 0.62, 0.80)),
+    );
+    let summary = match ctx.session.world.selected {
+        Some(Selection::Worker(index)) => ctx.session.workforce.workers.get(index).map_or_else(
+            || "Selected worker".to_owned(),
+            |worker| worker.name.clone(),
+        ),
+        Some(Selection::Grave(index)) => format!("Grave {:02}", index + 1),
+        Some(Selection::Building(index)) => ctx.session.world.buildings.get(index).map_or_else(
+            || "Selected structure".to_owned(),
+            |building| building.kind.id().to_owned(),
+        ),
+        Some(Selection::Necromancer) => "Necromancer".to_owned(),
+        Some(Selection::Ground(_)) => "Cemetery ground".to_owned(),
+        None => "Cemetery · select a grave or worker".to_owned(),
+    };
+    draw_text_block(
+        &summary,
+        sheet.x + 16.0,
+        sheet.y + 12.0,
+        (sheet.w - 148.0).max(80.0),
+        22.0,
+        15.0,
+        0.0,
+        dark::TEXT_BRIGHT,
+    );
+    let action_rect = Rect::new(sheet.right() - 124.0, sheet.y + 10.0, 108.0, 44.0);
+    if let Some(kind) = ctx.zone_mode {
+        if compact_virtual_button(
+            action_rect,
+            "Done",
+            true,
+            ButtonTone::Positive,
+            12.0,
+            pointer,
+        ) {
+            actions.push(UiAction::ToggleZone(kind));
+        }
+    } else if ctx.placement.is_some() {
+        if compact_virtual_button(
+            action_rect,
+            "Cancel",
+            true,
+            ButtonTone::Secondary,
+            12.0,
+            pointer,
+        ) {
+            actions.push(UiAction::CancelPlacement);
+        }
+    } else if compact_virtual_button(
+        action_rect,
+        "Open actions",
+        true,
+        ButtonTone::Primary,
+        12.0,
+        pointer,
+    ) {
+        actions.push(UiAction::ToggleCompactSheet);
+    }
 }
 
 fn draw_compact_camera_controls(
@@ -159,7 +233,7 @@ fn draw_compact_menu(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<Ui
         dark::TEXT_BRIGHT,
     );
     draw_text_centered_in_box(
-        "A cemetery command sheet for small screens.",
+        "Restore a quiet cemetery, one grave at a time.",
         rect.x + 18.0,
         rect.y + 58.0,
         rect.w - 36.0,
@@ -208,6 +282,20 @@ fn draw_compact_menu(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<Ui
 
 fn draw_compact_sheet(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAction>) {
     let sheet = ctx.layout.sheet_rect;
+    if ctx.session.phase != GamePhase::Paused {
+        if let Some(toggle) = ctx.layout.compact_sheet_toggle() {
+            if compact_virtual_button(
+                toggle,
+                "Hide actions",
+                true,
+                ButtonTone::Secondary,
+                11.0,
+                pointer,
+            ) {
+                actions.push(UiAction::ToggleCompactSheet);
+            }
+        }
+    }
     draw_surface(
         sheet,
         &SurfaceStyle::new(Color::new(0.045, 0.055, 0.055, 0.98))
@@ -223,24 +311,87 @@ fn draw_compact_sheet(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<U
         0.0,
         dark::TEXT_DIM,
     );
-    draw_compact_navigation(ctx, pointer, actions, sheet);
     if ctx.session.phase == GamePhase::Paused {
-        draw_text_centered_in_box(
-            "PAUSED · Tap RESUME above to continue the cemetery.",
-            sheet.x + 14.0,
-            sheet.y + 86.0,
-            sheet.w - 28.0,
-            32.0,
-            15.0,
-            dark::WARNING,
-        );
+        draw_compact_pause_sheet(ctx, pointer, actions, sheet);
         return;
     }
+    draw_compact_navigation(ctx, pointer, actions, sheet);
     if ctx.panel == Panel::None {
         draw_compact_selection(ctx, pointer, actions, sheet);
     } else {
         panels::draw_compact_panel(ctx, pointer, actions, sheet);
     }
+}
+
+fn draw_compact_pause_sheet(
+    ctx: &UiContext<'_>,
+    pointer: Pointer,
+    actions: &mut Vec<UiAction>,
+    sheet: Rect,
+) {
+    draw_text_block(
+        "PAUSED",
+        sheet.x + 16.0,
+        sheet.y + 12.0,
+        sheet.w - 32.0,
+        24.0,
+        18.0,
+        0.0,
+        dark::WARNING,
+    );
+    draw_text_block(
+        "The cemetery is safe. Save or restore it before returning.",
+        sheet.x + 16.0,
+        sheet.y + 44.0,
+        sheet.w - 32.0,
+        20.0,
+        13.0,
+        0.0,
+        dark::TEXT_DIM,
+    );
+    let button_width = ((sheet.w - 48.0) / 3.0).max(88.0);
+    for (index, (label, enabled, action)) in [
+        ("Resume", true, UiAction::TogglePause),
+        ("Save", true, UiAction::Save),
+        ("Load", ctx.save_exists, UiAction::Load),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        if compact_virtual_button(
+            Rect::new(
+                sheet.x + 16.0 + index as f32 * (button_width + 8.0),
+                sheet.y + 82.0,
+                button_width,
+                48.0,
+            ),
+            label,
+            enabled,
+            if index == 0 {
+                ButtonTone::Positive
+            } else {
+                ButtonTone::Secondary
+            },
+            12.0,
+            pointer,
+        ) {
+            actions.push(action);
+        }
+    }
+    draw_text_block(
+        if ctx.save_exists {
+            "A saved cemetery is available for recovery."
+        } else {
+            "No saved cemetery yet; Save creates one now."
+        },
+        sheet.x + 16.0,
+        sheet.y + 146.0,
+        sheet.w - 32.0,
+        22.0,
+        12.0,
+        0.0,
+        dark::TEXT_DIM,
+    );
 }
 
 fn draw_compact_navigation(
@@ -249,40 +400,20 @@ fn draw_compact_navigation(
     actions: &mut Vec<UiAction>,
     sheet: Rect,
 ) {
+    let has_bindings = ctx
+        .session
+        .research
+        .is_unlocked(Technology::BindingRoutines);
     let entries = [
         (Panel::Build, "Build", true),
-        (Panel::Orders, "Orders", true),
-        (Panel::Undead, "Undead", true),
-        (Panel::Research, "Research", true),
-        (
-            Panel::Zones,
-            "Zones",
-            ctx.session.research.is_unlocked(Technology::Gravecraft),
-        ),
-        (
-            Panel::Domain,
-            "Domain",
-            ctx.session
-                .research
-                .is_unlocked(Technology::DomainStewardship),
-        ),
-        (Panel::Feed, "Notes", true),
+        (Panel::Orders, "Orders", has_bindings),
+        (Panel::Research, "Research", has_bindings),
+        (Panel::More, "More", true),
     ];
     let gap = COMPACT_NAV_GAP;
     let button_width = compact_nav_button_width(sheet.w);
     let text_size = compact_nav_text_size(button_width);
     for (index, (panel, label, enabled)) in entries.into_iter().enumerate() {
-        let label = if button_width < 56.0 {
-            match panel {
-                Panel::Orders => "Jobs",
-                Panel::Undead => "Dead",
-                Panel::Research => "Tech",
-                Panel::Domain => "Rules",
-                _ => label,
-            }
-        } else {
-            label
-        };
         let button = Rect::new(
             sheet.x + 12.0 + index as f32 * (button_width + gap),
             sheet.y + 24.0,
@@ -293,7 +424,13 @@ fn draw_compact_navigation(
             button,
             label,
             enabled,
-            if ctx.panel == panel {
+            if ctx.panel == panel
+                || (panel == Panel::More
+                    && matches!(
+                        ctx.panel,
+                        Panel::Undead | Panel::Zones | Panel::Domain | Panel::Feed | Panel::Market
+                    ))
+            {
                 ButtonTone::Positive
             } else {
                 ButtonTone::Secondary
@@ -306,7 +443,7 @@ fn draw_compact_navigation(
     }
 }
 
-pub const COMPACT_NAV_ENTRIES: f32 = 7.0;
+pub const COMPACT_NAV_ENTRIES: f32 = 4.0;
 pub const COMPACT_NAV_GAP: f32 = 4.0;
 pub const COMPACT_NAV_MARGIN: f32 = 24.0;
 pub const COMPACT_NAV_MIN_BUTTON: f32 = 44.0;

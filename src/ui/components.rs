@@ -199,7 +199,7 @@ fn draw_main_menu(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAct
         actions.push(UiAction::Load);
     }
     draw_text_centered_in_box(
-        "Settings and Quit are available through the window controls.",
+        "Tap the visible controls to tend the cemetery.",
         400.0,
         482.0,
         480.0,

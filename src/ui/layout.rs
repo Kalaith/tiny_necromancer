@@ -18,6 +18,15 @@ impl UiLayout {
     }
 
     pub fn for_dimensions(width: f32, height: f32, panel: Panel) -> Self {
+        Self::for_dimensions_with_sheet(width, height, panel, false)
+    }
+
+    pub fn for_dimensions_with_sheet(
+        width: f32,
+        height: f32,
+        panel: Panel,
+        sheet_collapsed: bool,
+    ) -> Self {
         let compact = width < 1180.0 || height < 690.0;
         if !compact {
             return Self {
@@ -28,6 +37,17 @@ impl UiLayout {
                 sheet_rect: Rect::new(0.0, 0.0, 0.0, 0.0),
             };
         }
+        if sheet_collapsed {
+            let sheet_height = 76.0_f32.min(height - 96.0).max(64.0);
+            let sheet_y = (height - sheet_height).max(84.0);
+            return Self {
+                logical_width: width,
+                logical_height: height,
+                compact: true,
+                world_rect: Rect::new(0.0, 0.0, width, sheet_y),
+                sheet_rect: Rect::new(0.0, sheet_y, width, height - sheet_y),
+            };
+        }
         let management = matches!(
             panel,
             Panel::Orders
@@ -36,14 +56,15 @@ impl UiLayout {
                 | Panel::Domain
                 | Panel::Feed
                 | Panel::Market
+                | Panel::More
         );
         let preferred_sheet_height = if management {
             height * 0.62
         } else {
-            height * 0.54
+            height * 0.46
         };
         let sheet_height = preferred_sheet_height
-            .clamp(272.0, 390.0)
+            .clamp(if management { 300.0 } else { 260.0 }, 390.0)
             .min(height - 128.0);
         let sheet_y = (height - sheet_height).max(128.0);
         Self {
@@ -66,5 +87,17 @@ impl UiLayout {
             Rect::new(60.0, y, 44.0, 44.0),
             Rect::new(112.0, y, 80.0, 44.0),
         ]
+    }
+
+    pub fn compact_sheet_toggle(&self) -> Option<Rect> {
+        if !self.compact || self.sheet_rect.h <= 80.0 {
+            return None;
+        }
+        Some(Rect::new(
+            (self.logical_width - 112.0).max(12.0),
+            (self.sheet_rect.y - 48.0).max(84.0),
+            100.0,
+            44.0,
+        ))
     }
 }

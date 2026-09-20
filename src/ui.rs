@@ -51,6 +51,7 @@ pub enum Panel {
     Domain,
     Feed,
     Market,
+    More,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,6 +130,8 @@ pub enum UiAction {
     ResolveEvent(String),
     ZoomCamera(CameraZoom),
     CenterCamera,
+    ClearSelection,
+    ToggleCompactSheet,
 }
 
 pub struct UiContext<'a> {
@@ -147,6 +150,7 @@ pub struct UiContext<'a> {
     pub domain_overlays: DomainOverlays,
     pub layout: UiLayout,
     pub touch_claimed: bool,
+    pub sheet_collapsed: bool,
 }
 
 pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
@@ -154,39 +158,56 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
         return responsive::draw_compact_game_ui(ctx);
     }
     let pointer = Pointer::read(|point| ctx.ui.screen_to_ui(point));
+    let pointer = if ctx.touch_claimed {
+        pointer.suppressed()
+    } else {
+        pointer
+    };
     let mut actions = Vec::new();
     world::draw_world_scene(&ctx);
-    if ctx.session.phase != GamePhase::MainMenu {
-        hud::draw_status_strip(&ctx, pointer, &mut actions);
-        hud::draw_inspector(&ctx, pointer, &mut actions);
-        hud::draw_command_dock(&ctx, pointer, &mut actions);
-        panels::draw_feed(&ctx, pointer, &mut actions);
-        if ctx.session.research.is_unlocked(Technology::Gravecraft) {
-            panels::draw_minimap(&ctx);
-        }
+    if ctx.session.phase == GamePhase::MainMenu {
+        draw_phase_overlay(&ctx, pointer, &mut actions);
+        return actions;
     }
-    if let Some(event_id) = &ctx.session.pressure.active_event {
-        draw_event_modal(&ctx, event_id, pointer, &mut actions);
-    } else {
-        panels::draw_panel(&ctx, pointer, &mut actions);
-        draw_placement_controls(&ctx, pointer, &mut actions);
-        if pointer.released
-            && ctx.session.phase == GamePhase::Playing
-            && !ui_occludes(pointer.position, &ctx)
-        {
-            if let Some(tile) = selected_tile_at(&ctx, pointer.position) {
-                if ctx.zone_mode.is_some() {
-                    actions.push(UiAction::PaintZone(tile));
-                } else if ctx.placement.is_some() {
-                    actions.push(UiAction::PlaceBuilding(tile));
-                } else if matches!(ctx.session.world.selected, Some(Selection::Necromancer)) {
-                    actions.push(UiAction::MoveNecromancer(tile));
-                } else {
-                    actions.push(UiAction::SelectTile(tile));
-                }
+    if ctx.session.pressure.active_event.is_some() || ctx.session.phase == GamePhase::Paused {
+        if let Some(event_id) = &ctx.session.pressure.active_event {
+            draw_event_modal(&ctx, event_id, pointer, &mut actions);
+        } else {
+            draw_phase_overlay(&ctx, pointer, &mut actions);
+        }
+        return actions;
+    }
+    hud::draw_status_strip(&ctx, pointer, &mut actions);
+    if ctx.panel == Panel::None {
+        hud::draw_inspector(&ctx, pointer, &mut actions);
+    }
+    hud::draw_command_dock(&ctx, pointer, &mut actions);
+    if ctx.panel == Panel::None {
+        panels::draw_feed(&ctx, pointer, &mut actions);
+    }
+    if ctx.session.research.is_unlocked(Technology::Gravecraft)
+        && ctx.panel == Panel::None
+        && ctx.session.world.selected.is_none()
+    {
+        panels::draw_minimap(&ctx);
+    }
+    panels::draw_panel(&ctx, pointer, &mut actions);
+    draw_placement_controls(&ctx, pointer, &mut actions);
+    if pointer.released
+        && ctx.session.phase == GamePhase::Playing
+        && !ui_occludes(pointer.position, &ctx)
+    {
+        if let Some(tile) = selected_tile_at(&ctx, pointer.position) {
+            if ctx.zone_mode.is_some() {
+                actions.push(UiAction::PaintZone(tile));
+            } else if ctx.placement.is_some() {
+                actions.push(UiAction::PlaceBuilding(tile));
+            } else if matches!(ctx.session.world.selected, Some(Selection::Necromancer)) {
+                actions.push(UiAction::MoveNecromancer(tile));
+            } else {
+                actions.push(UiAction::SelectTile(tile));
             }
         }
-        draw_phase_overlay(&ctx, pointer, &mut actions);
     }
     actions
 }
@@ -199,24 +220,97 @@ fn ui_occludes(point: Vec2, ctx: &UiContext<'_>) -> bool {
             || camera_controls
                 .iter()
                 .any(|control| control.contains_point(point))
-            || Rect::new(ctx.layout.logical_width - 88.0, 8.0, 80.0, 48.0).contains_point(point);
+            || Rect::new(ctx.layout.logical_width - 88.0, 8.0, 80.0, 48.0).contains_point(point)
+            || ctx
+                .layout
+                .compact_sheet_toggle()
+                .is_some_and(|toggle| toggle.contains_point(point));
     }
     let dock = Rect::new(298.0, 618.0, 684.0, 86.0);
-    let inspector = if ctx.session.world.selected.is_some() {
-        Rect::new(952.0, 86.0, 310.0, 454.0)
+    let inspector = if ctx.session.world.selected.is_some() && ctx.panel == Panel::None {
+        Rect::new(952.0, 86.0, 310.0, 516.0)
     } else {
         Rect::new(0.0, 0.0, 0.0, 0.0)
     };
     let panel = match ctx.panel {
         Panel::Research | Panel::Orders | Panel::Domain | Panel::Feed | Panel::Market => {
-            Rect::new(238.0, 106.0, 680.0, 490.0)
+            Rect::new(238.0, 106.0, 680.0, 510.0)
         }
-        Panel::Build | Panel::Undead | Panel::Zones => Rect::new(350.0, 460.0, 580.0, 150.0),
-        Panel::None => Rect::new(0.0, 0.0, 0.0, 0.0),
+        Panel::Build | Panel::Undead => Rect::new(350.0, 460.0, 580.0, 146.0),
+        Panel::Zones => {
+            if ctx
+                .session
+                .research
+                .is_unlocked(Technology::DomainStewardship)
+            {
+                Rect::new(350.0, 410.0, 580.0, 196.0)
+            } else {
+                Rect::new(350.0, 460.0, 580.0, 146.0)
+            }
+        }
+        Panel::More | Panel::None => Rect::new(0.0, 0.0, 0.0, 0.0),
+    };
+    let feed = if ctx.panel != Panel::None {
+        Rect::new(0.0, 0.0, 0.0, 0.0)
+    } else if crate::engine::alerts::collect(ctx.session, ctx.data).is_empty() {
+        Rect::new(20.0, 554.0, 310.0, 120.0)
+    } else {
+        Rect::new(20.0, 490.0, 310.0, 184.0)
+    };
+    let minimap = if ctx.panel == Panel::None
+        && ctx.session.world.selected.is_none()
+        && ctx.session.research.is_unlocked(Technology::Gravecraft)
+    {
+        Rect::new(1050.0, 562.0, 190.0, 112.0)
+    } else {
+        Rect::new(0.0, 0.0, 0.0, 0.0)
     };
     dock.contains_point(point)
         || inspector.contains_point(point)
         || panel.contains_point(point)
+        || feed.contains_point(point)
+        || minimap.contains_point(point)
+        || Rect::new(0.0, 0.0, 1280.0, 84.0).contains_point(point)
+        || pause_control_rect().contains_point(point)
+        || placement_cancel_rect().contains_point(point)
+        || ctx
+            .layout
+            .compact_sheet_toggle()
+            .is_some_and(|toggle| toggle.contains_point(point))
+}
+
+pub fn camera_input_owned(point: Vec2, layout: &UiLayout, panel: Panel, selected: bool) -> bool {
+    if layout.compact {
+        return layout.contains_compact_sheet(point)
+            || layout
+                .compact_camera_controls()
+                .iter()
+                .any(|control| control.contains_point(point))
+            || Rect::new(0.0, 0.0, layout.logical_width, 84.0).contains_point(point)
+            || layout
+                .compact_sheet_toggle()
+                .is_some_and(|toggle| toggle.contains_point(point));
+    }
+    let dock = Rect::new(298.0, 618.0, 684.0, 86.0);
+    let inspector = if selected {
+        Rect::new(952.0, 86.0, 310.0, 516.0)
+    } else {
+        Rect::new(0.0, 0.0, 0.0, 0.0)
+    };
+    let panel_rect = match panel {
+        Panel::Research | Panel::Orders | Panel::Domain | Panel::Feed | Panel::Market => {
+            Rect::new(238.0, 106.0, 680.0, 510.0)
+        }
+        Panel::Build | Panel::Undead => Rect::new(350.0, 460.0, 580.0, 146.0),
+        Panel::Zones => Rect::new(350.0, 410.0, 580.0, 196.0),
+        Panel::More | Panel::None => Rect::new(0.0, 0.0, 0.0, 0.0),
+    };
+    dock.contains_point(point)
+        || inspector.contains_point(point)
+        || panel_rect.contains_point(point)
+        || Rect::new(20.0, 490.0, 310.0, 184.0).contains_point(point)
+        || Rect::new(1050.0, 562.0, 190.0, 112.0).contains_point(point)
+        || Rect::new(0.0, 0.0, LOGICAL_WIDTH, 84.0).contains_point(point)
         || pause_control_rect().contains_point(point)
         || placement_cancel_rect().contains_point(point)
 }

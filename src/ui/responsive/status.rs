@@ -29,7 +29,7 @@ pub(super) fn draw_compact_status(
     if show_undead_card {
         draw_compact_undead_card(ctx, card_width);
     }
-    if virtual_button(
+    if compact_virtual_button(
         pause,
         if ctx.session.phase == GamePhase::Paused {
             "Resume"
@@ -38,6 +38,7 @@ pub(super) fn draw_compact_status(
         },
         true,
         ButtonTone::Secondary,
+        13.0,
         pointer,
     ) {
         actions.push(UiAction::TogglePause);

@@ -62,7 +62,11 @@ fn draw_zone_tools(
                 width,
                 48.0,
             ),
-            kind.label(),
+            if ctx.zone_mode == Some(kind) {
+                "Done"
+            } else {
+                kind.label()
+            },
             ctx.session.phase == GamePhase::Playing,
             if ctx.zone_mode == Some(kind) {
                 ButtonTone::Positive

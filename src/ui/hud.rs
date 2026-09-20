@@ -52,7 +52,7 @@ pub(super) fn draw_status_strip(
 
 fn draw_resource_cards(ctx: &UiContext<'_>, storage_capacity: i32, storage_accent: Color) {
     let e = &ctx.session.economy;
-    let cards = [
+    let mut cards = vec![
         (
             "BONES",
             e.bones.to_string(),
@@ -78,18 +78,28 @@ fn draw_resource_cards(ctx: &UiContext<'_>, storage_capacity: i32, storage_accen
             Color::new(0.69, 0.91, 0.78, 1.0),
         ),
         (
-            "WARDS",
-            e.ward_charges.to_string(),
-            Color::new(0.24, 0.17, 0.31, 0.94),
-            Color::new(0.86, 0.68, 1.0, 1.0),
-        ),
-        (
             "STORAGE",
             format!("{}/{}", e.stored_materials(), storage_capacity),
             Color::new(0.16, 0.20, 0.18, 0.94),
             storage_accent,
         ),
     ];
+    if e.ward_charges > 0
+        || ctx
+            .session
+            .research
+            .is_unlocked(Technology::OssuaryLogistics)
+    {
+        cards.insert(
+            4,
+            (
+                "WARDS",
+                e.ward_charges.to_string(),
+                Color::new(0.24, 0.17, 0.31, 0.94),
+                Color::new(0.86, 0.68, 1.0, 1.0),
+            ),
+        );
+    }
     for (index, (label, value, fill, accent)) in cards.into_iter().enumerate() {
         let rect = Rect::new(20.0 + index as f32 * 112.0, 18.0, 102.0, 46.0);
         draw_surface(
@@ -210,6 +220,15 @@ pub(super) fn draw_inspector(ctx: &UiContext<'_>, pointer: Pointer, actions: &mu
         0.0,
         dark::TEXT_DIM,
     );
+    if virtual_button(
+        Rect::new(panel.right() - 82.0, panel.y + 8.0, 64.0, 44.0),
+        "Close",
+        true,
+        ButtonTone::Secondary,
+        pointer,
+    ) {
+        actions.push(UiAction::ClearSelection);
+    }
     match selection {
         Selection::Grave(index) => grave::draw(ctx, pointer, actions, panel, index),
         Selection::Worker(index) => {
@@ -253,16 +272,6 @@ fn draw_ground_inspector(
     let Some(summary) =
         crate::engine::districts::tile_summary(ctx.session, &ctx.data.config.district_rules, tile)
     else {
-        draw_text_block(
-            "Select an actor or structure for contextual orders.",
-            panel.x + 18.0,
-            panel.y + 132.0,
-            panel.w - 36.0,
-            48.0,
-            14.0,
-            4.0,
-            dark::TEXT_DIM,
-        );
         return;
     };
     let summary_height = if summary.contains('\n') { 96.0 } else { 64.0 };
@@ -405,6 +414,10 @@ pub(super) fn draw_command_dock(
                     .session
                     .research
                     .is_unlocked(Technology::DomainStewardship),
+                Panel::Orders | Panel::Research => ctx
+                    .session
+                    .research
+                    .is_unlocked(Technology::BindingRoutines),
                 _ => true,
             },
             if ctx.panel == panel {

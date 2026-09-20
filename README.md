@@ -25,6 +25,26 @@ The authored loop is:
 5. Raise an Ossuary Kiln, load it with bones and wood, and refine ward charges.
 6. Establish the settlement before suspicion reaches the investigation limit.
 
+## Screen and viewport contract
+
+The game supports three verification targets: 1280 × 720 is the normal
+desktop canvas, 800 × 600 is the compact landscape canvas, and 360 × 640 is
+the minimum supported portrait canvas. These are logical browser-canvas sizes,
+not just native window sizes; display scaling must preserve the same visible
+controls and readable text.
+
+| Phase | Current decision and focus | Primary action and constraints | Supporting / deferred information | Layout and touch feedback |
+| --- | --- | --- | --- | --- |
+| Early play | Decide which grave or worker needs attention; the cemetery is the focus. | Dig, haul, raise, or build from the selected object's visible action surface; costs and suspicion stay beside the action. | Orders, research, zones, and lifetime ledgers appear after they become relevant or through the utility surface. | The world occupies most of the canvas. Tap an actor or grave, then recognize the result in its changed state, motion, or field note. |
+| Placement and zones | Choose a reachable tile without losing the cemetery context. | Place the previewed building or mark/clear the active zone; collision, cost, and a visible Cancel/Done control remain available. | Route policy and district summaries stay in their panels. | The world remains visible above or behind the action surface. Tap targets are highlighted and painting ends through a visible control. |
+| Management | Resolve the current operational problem or choose the next reachable discovery. | Use the highlighted research, order, kiln, market, or district action with its full cost and blocker text. | Detailed history, ledgers, and secondary explanations are disclosed from the relevant panel. | A management sheet replaces the selected-object surface on compact screens and has visible close/collapse controls. |
+| Modal and recovery | Respond to road pressure, pause safely, or recover a save. | Choose one event response, Resume, Save, Load, or Recover/New Game; background gameplay is inert. | Previous notes remain available through History after transient feedback fades. | Modal controls own input exclusively and are reachable by tap/click without keyboard shortcuts. |
+
+Camera framing starts around the first grave, worker, and stockpile, then allows
+the full 10 × 8 cemetery to be reached. Visible zoom and recenter controls and
+single-finger pan / two-finger pinch work on both compact and wide touch
+canvases; desktop right-drag and wheel zoom remain supplements.
+
 ## Development
 
 This project uses Rust 2021, Macroquad 0.4, and the sibling

@@ -208,6 +208,71 @@ pub(super) fn draw_compact_kiln(
     ) {
         actions.push(UiAction::UseWardCharge);
     }
+    let queue_text = format!(
+        "Queue · {}/{} reserved",
+        queued,
+        progression::MAX_PRODUCTION_QUEUE
+    );
+    draw_text_block(
+        &queue_text,
+        sheet.x + 16.0,
+        sheet.y + 328.0,
+        sheet.w - 32.0,
+        16.0,
+        11.0,
+        0.0,
+        dark::ACCENT,
+    );
+    if let Some(order) = active_order(ctx, BuildingKind::OssuaryKiln) {
+        let missing = if order.bones_remaining > 0 || order.wood_remaining > 0 {
+            format!(
+                "Waiting · bones {} · wood {} · Haul, then Refine",
+                order.bones_remaining, order.wood_remaining
+            )
+        } else {
+            format!(
+                "Ready · {} · Refine worker advances this cycle",
+                recipe.name
+            )
+        };
+        draw_text_block(
+            &missing,
+            sheet.x + 16.0,
+            sheet.y + 346.0,
+            sheet.w - 32.0,
+            18.0,
+            10.0,
+            0.0,
+            if order.bones_remaining > 0 || order.wood_remaining > 0 {
+                dark::WARNING
+            } else {
+                dark::TEXT_DIM
+            },
+        );
+        progress_bar(
+            sheet.x + 16.0,
+            sheet.y + 368.0,
+            sheet.w - 32.0,
+            8.0,
+            order.progress,
+            recipe.seconds,
+            dark::ACCENT,
+        );
+    } else {
+        draw_text_block(
+            &format!(
+                "No active cycle · storage B{} W{}",
+                ctx.session.economy.bones, ctx.session.economy.wood
+            ),
+            sheet.x + 16.0,
+            sheet.y + 346.0,
+            sheet.w - 32.0,
+            18.0,
+            10.0,
+            0.0,
+            dark::TEXT_DIM,
+        );
+    }
 }
 
 fn active_order<'a>(

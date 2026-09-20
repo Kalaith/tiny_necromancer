@@ -49,6 +49,8 @@ impl Game {
             UiAction::TogglePanel(panel) => self.toggle_panel(panel),
             UiAction::ToggleZone(kind) => self.toggle_zone(kind),
             UiAction::PaintZone(tile) => self.paint_zone(tile),
+            UiAction::ClearSelection => self.clear_selection(),
+            UiAction::ToggleCompactSheet => self.toggle_compact_sheet(),
         }
         suspicion::update_stage(&mut self.session, &self.data);
         progression::check_victory(&mut self.session, &self.data);
@@ -61,6 +63,7 @@ impl Game {
         self.motions.reset(&self.session);
         self.animation.reset();
         self.panel = Panel::None;
+        self.sheet_collapsed = true;
         self.placement = None;
         self.zone_mode = None;
         self.domain_overlays = DomainOverlays::default();
@@ -69,8 +72,14 @@ impl Game {
 
     fn toggle_pause(&mut self) {
         self.session.phase = match self.session.phase {
-            GamePhase::Playing => GamePhase::Paused,
-            GamePhase::Paused => GamePhase::Playing,
+            GamePhase::Playing => {
+                self.sheet_collapsed = false;
+                GamePhase::Paused
+            }
+            GamePhase::Paused => {
+                self.sheet_collapsed = true;
+                GamePhase::Playing
+            }
             phase => phase,
         };
     }
@@ -189,11 +198,35 @@ impl Game {
     }
 
     fn toggle_panel(&mut self, panel: Panel) {
+        let available = match panel {
+            Panel::Orders | Panel::Research => self
+                .session
+                .research
+                .is_unlocked(Technology::BindingRoutines),
+            Panel::Zones => self.session.research.is_unlocked(Technology::Gravecraft),
+            Panel::Domain => self
+                .session
+                .research
+                .is_unlocked(Technology::DomainStewardship),
+            Panel::None
+            | Panel::Build
+            | Panel::Undead
+            | Panel::Feed
+            | Panel::Market
+            | Panel::More => true,
+        };
+        if !available {
+            return;
+        }
+        if self.zone_mode.is_some() && panel != Panel::Zones {
+            self.zone_mode = None;
+        }
         self.panel = if self.panel == panel {
             Panel::None
         } else {
             panel
         };
+        self.sheet_collapsed = self.panel == Panel::None;
     }
 
     fn toggle_zone(&mut self, kind: crate::state::ZoneKind) {
@@ -204,6 +237,18 @@ impl Game {
                 Some(kind)
             };
         }
+    }
+
+    fn clear_selection(&mut self) {
+        self.session.world.selected = None;
+        self.session.world.selected_plot = None;
+    }
+
+    fn toggle_compact_sheet(&mut self) {
+        if self.panel != Panel::None {
+            self.panel = Panel::None;
+        }
+        self.sheet_collapsed = !self.sheet_collapsed;
     }
 
     fn select_tile(&mut self, tile: macroquad_toolkit::grid::TilePos) {
@@ -442,6 +487,7 @@ impl Game {
                 self.animation.reset();
                 self.tick_accumulator = 0.0;
                 self.panel = Panel::None;
+                self.sheet_collapsed = true;
                 self.placement = None;
                 self.zone_mode = None;
                 self.camera_drag = None;

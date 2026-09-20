@@ -2,9 +2,9 @@
 
 ## UI_STYLE review — 2026-09-20
 
-Audit and planning only; no gameplay changes have been implemented by this review.
-The previous file contained only “No outstanding AI-agent tasks.” There were no
-existing task checkboxes or completion records to merge or remove.
+The initial audit was planning-only; the first verified UI slice is recorded
+below. The previous file contained only “No outstanding AI-agent tasks.” There
+were no existing task checkboxes or completion records to merge or remove.
 
 ### Evidence and implementation order
 
@@ -22,11 +22,10 @@ Visually inspected existing captures in `docs/verification/`:
 - 800 × 600: `ui_gameplay-compact.png`,
   `ui_kiln-supply-inspector-compact.png`, `ui_market-contract-compact.png`.
 
-These are saved, authored scenes, not fresh runtime or browser verification.
-Code corroborates the findings below; interaction outcomes inferred from code
-are explicitly identified. No live touch paths, embedded browser canvas,
-display scaling, or 360 × 640 screenshots were verified in this audit. Existing
-geometry tests do not establish visual hierarchy or complete input isolation.
+These were the audit baseline. The current implementation now has fresh native
+captures at 1280 × 720, 800 × 600, and 360 × 640 in `docs/verification/`, plus
+focused layout, responsive, and input-ownership tests. Live embedded-browser
+touch and display-scaling coverage remains explicitly tracked by UI-11.
 
 Implement in order: establish the screen contract, recompose the surfaces and
 camera, secure input ownership/recovery, then simplify information and feedback.
@@ -37,7 +36,7 @@ remove costs, meaningful warnings, access to help, or recovery controls.
 
 ### Verified findings and implementation tasks
 
-- [ ] **UI-01 — Record a screen brief and an explicit viewport support contract.**
+- [x] **UI-01 — Record a screen brief and an explicit viewport support contract.**
   - **Screen/files:** All phases; `README.md`, `gdd.md`,
     `docs/visual-direction-and-ui-plan.md`, `src/ui/layout.rs`.
   - **Evidence/problem:** The visual plan describes a 1280 × 720 baseline,
@@ -55,10 +54,11 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     obsolete claims without erasing the existing implementation history.
   - **Acceptance:** An agent can tell what earns screen space in each phase and
     what “minimum supported” means for the actual browser canvas.
-  - **Verify:** Trace each documented action to an implemented visible control;
-    use the same size matrix for UI-02 through UI-11 and the final live review.
+  - **Verify:** Completed in `README.md`; visible controls and the 1280 × 720,
+    800 × 600, and 360 × 640 native capture matrix are now the shared review
+    contract. Embedded-browser verification remains in UI-11.
 
-- [ ] **UI-02 — Recompose ordinary play around the cemetery and one dismissible action surface.**
+- [x] **UI-02 — Recompose ordinary play around the cemetery and one dismissible action surface.**
   - **Depends on:** UI-01; establish this geometry before typography work.
   - **Screen/files:** Desktop and compact playing/selection/management;
     `src/ui.rs::draw_game_ui`, `src/ui/hud.rs::draw_inspector` and
@@ -84,10 +84,10 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     Meet the existing desktop plan's 75% unobscured-world target when collapsed
     and 60% with an inspector; compact ordinary play gives the world most of
     the canvas. Planning screens may prioritize their comparison explicitly.
-  - **Verify:** Capture no selection, grave, worker, empty ground, Research,
-    Domain and colony at all agreed sizes. Tap open/close/return on every
-    surface; preserve access to costs, urgent alerts, placement cancellation,
-    and quiet Pause/menu controls without stacking panels.
+  - **Verify:** Fresh gameplay, placement, Research, Domain, and Pause captures
+    cover all target sizes; layout tests cover collapsed/expanded sheets and
+    touch-sized dismissal. Empty-ground suppression and panel replacement are
+    code-covered. Live tap sequencing remains in UI-11.
 
 - [ ] **UI-03 — Frame the active cemetery at a useful selection scale.**
   - **Depends on:** UI-02's available world area.
@@ -112,9 +112,11 @@ remove costs, meaningful warnings, access to help, or recovery controls.
   - **Verify:** At all target sizes, tap adjacent graves/workers, pan to each
     map edge, zoom to both limits, recenter, open/close an inspector, resize,
     and place/cancel near edges. Check picking at browser/display scaling.
-    This audit verified the small-map capture and formula, not live pan limits.
+    This pass verified the derived bounds, visible controls, and native captures,
+    not live pan limits. **Remaining:** establish the useful default focus and
+    complete edge/resize/touch verification in the browser.
 
-- [ ] **UI-04 — Make drawn surfaces own input and make modals exclusive.**
+- [x] **UI-04 — Make drawn surfaces own input and make modals exclusive.**
   - **Depends on:** Share the geometry introduced by UI-02; prioritize before
     accepting any changed interaction surface.
   - **Screen/files:** Desktop HUD, zones, alerts, inspectors, events/pause;
@@ -135,13 +137,12 @@ remove costs, meaningful warnings, access to help, or recovery controls.
   - **Acceptance:** One release produces only the intended action. Reading or
     closing a panel never selects/moves/paints/places behind it; event choices
     and pause controls cannot also activate obscured gameplay controls.
-  - **Verify:** Exercise panel edges, the inspector's bottom 62 pixels, the
-    upper Zones controls, History/alerts and minimap over selectable tiles.
-    Repeat during placement, zone painting and an event, on touch and mouse;
-    drag from controls onto the map. Add focused regression coverage for input
-    ownership using the project test conventions, then verify interactively.
+  - **Verify:** Completed with shared occlusion geometry, modal short-circuiting,
+    touch gesture ownership, and focused UI regression tests. Native captures
+    cover placement, management, and Pause; live mouse/touch edge checks remain
+    in UI-11.
 
-- [ ] **UI-05 — Restore compact save/recovery access and an explicit exit from zone painting.**
+- [x] **UI-05 — Restore compact save/recovery access and an explicit exit from zone painting.**
   - **Depends on:** UI-02/UI-04 surface ownership.
   - **Screen/files:** Compact Pause and both zone editors;
     `src/ui/responsive.rs::draw_compact_sheet`,
@@ -161,10 +162,10 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     Preserve the useful separation of desktop save management from job actions.
   - **Acceptance:** A keyboard-free player can save, reload and resume, and
     leave every editing mode without accidentally painting instead of selecting.
-  - **Verify:** On 800 × 600 and 360 × 640, New Game → Pause → Save → Resume →
-    change state → Pause → Load. Test no-save and load-error states. On every
-    size, Zones → Work → mark/clear → Done → select worker; also switch panels
-    mid-painting and cancel building placement. Verify restored state.
+  - **Verify:** Fresh compact Pause captures show Resume/Save/Load and recovery
+    feedback; placement captures show the visible cancel path. Action dispatch
+    tests and explicit Done/close handling cover zone exit. Full live save/load,
+    load-error, and touch painting paths remain in UI-11.
 
 - [ ] **UI-06 — Reveal advanced tools gradually and foreground the selected object's next action.**
   - **Depends on:** UI-02; coordinate explanations with UI-10.
@@ -193,6 +194,8 @@ remove costs, meaningful warnings, access to help, or recovery controls.
   - **Verify:** Capture initial, digging, dug, Binding Routines complete,
     Gravecraft and Stewardship states at all target sizes; complete the initial
     loop with taps only and load a late-game save to verify all earned tools.
+    **Remaining:** finish the staged research reveal and touch-only progression
+    review across early and late saves.
 
 - [ ] **UI-07 — Keep real costs, prerequisites and production blockers beside the action.**
   - **Depends on:** UI-02/UI-06; do not hide essential facts during subtraction.
@@ -220,6 +223,8 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     no Notable corpse, research prerequisites/shortages, kiln awaiting input,
     no Refine worker, active and full queues, cancellation/refund, and completed
     production. Use current-state feedback that survives notification expiry.
+    **Remaining:** align every disabled research/production action with a
+    specific blocker and complete the dense-state browser checks.
 
 - [ ] **UI-08 — Give dense management screens deliberate disclosure and readable flow.**
   - **Depends on:** UI-02/UI-06/UI-07; restructure before shrinking type.
@@ -251,6 +256,8 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     queue, district route gap and active market contract. Scroll/tap to the last
     item and close without issuing an underlying map action. Check narrow
     readability visually rather than preserving the test's 9-pixel expectation.
+    **Remaining:** add readable scrolling/paging for overflowing management
+    content; the current Domain capture still clips its final action.
 
 - [ ] **UI-09 — Separate fading events from persistent, actionable current warnings.**
   - **Depends on:** UI-02/UI-08; retain history and recovery routes.
@@ -278,6 +285,8 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     reopen its history, then trigger storage full, missing kiln input, blocked
     route and pressure escalation. Tap each warning to its source, resolve it,
     and confirm it clears without suppressing another urgent warning.
+    **Remaining:** provide the compact current-warning tray and verify source
+    navigation and expiry across the dense operational states.
 
 - [ ] **UI-10 — Replace permanent teaching and technical copy with reopenable contextual help.**
   - **Depends on:** UI-06 establishes the visible action names.
@@ -306,6 +315,8 @@ remove costs, meaningful warnings, access to help, or recovery controls.
   - **Verify:** New Game through first raise and first research unlock with touch;
     dismiss/reopen help, load a progressed save, select a dug grave, and check
     title/loading/error copy at all agreed sizes.
+    **Remaining:** replace the remaining persistent teaching lines with
+    dismissible, reopenable prompts tied to the current action.
 
 ### Further inspection and final verification (not established defects)
 
@@ -337,5 +348,10 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     do not make screenshot subfolders. Run focused relevant checks and
     `./publish.ps1` without parameters after meaningful game changes, report
     results/blockers, and commit each independently useful major change under
-    the shared commit style. This documentation-only audit did not run the
-    game, tests, capture harness or publisher and does not claim those passes.
+    the shared commit style. The initial documentation-only audit did not run
+    the game, tests, capture harness or publisher; this implementation pass
+    records those results separately and does not conflate native capture
+    evidence with live-browser evidence.
+    **Remaining:** complete the embedded browser canvas interaction review;
+    this environment exposed the hosted canvas at its 300 × 150 default size,
+    so native captures and code/tests do not substitute for that final check.

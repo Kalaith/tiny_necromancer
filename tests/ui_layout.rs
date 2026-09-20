@@ -23,6 +23,24 @@ fn compact_layout_keeps_world_and_sheet_inside_the_viewport() {
 }
 
 #[test]
+fn collapsed_compact_layout_leaves_the_world_dominant() {
+    let layout = UiLayout::for_dimensions_with_sheet(800.0, 600.0, Panel::None, true);
+
+    assert!(layout.world_rect.h >= 500.0);
+    assert!(layout.sheet_rect.h <= 80.0);
+    assert!(layout.compact_sheet_toggle().is_none());
+}
+
+#[test]
+fn expanded_compact_layout_exposes_a_visible_collapse_target() {
+    let layout = UiLayout::for_dimensions_with_sheet(360.0, 640.0, Panel::Orders, false);
+
+    let toggle = layout.compact_sheet_toggle().expect("collapse control");
+    assert!(toggle.w >= 88.0 && toggle.h >= 44.0);
+    assert!(toggle.bottom() <= layout.sheet_rect.y);
+}
+
+#[test]
 fn management_sheets_grow_for_touch_sized_lists() {
     let layout = UiLayout::for_dimensions(800.0, 600.0, Panel::Orders);
 

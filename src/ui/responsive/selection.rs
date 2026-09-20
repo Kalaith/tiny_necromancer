@@ -192,14 +192,16 @@ fn draw_worker(
             },
         );
     }
-    let jobs = [
+    let mut jobs = vec![
         JobKind::Dig,
         JobKind::Haul,
         JobKind::Guard,
         JobKind::Wood,
         JobKind::Build,
-        JobKind::Refine,
     ];
+    if ctx.session.has_building(BuildingKind::OssuaryKiln) {
+        jobs.push(JobKind::Refine);
+    }
     let gap = 6.0;
     let button_width = (sheet.w - 32.0 - gap * 2.0) / 3.0;
     for (job_index, job) in jobs.into_iter().enumerate() {
@@ -346,9 +348,14 @@ fn draw_building(
         0.0,
         dark::TEXT_BRIGHT,
     );
-    buildings::draw_compact_upgrade(ctx, pointer, actions, sheet, building);
+    if building.kind != BuildingKind::OssuaryKiln {
+        buildings::draw_compact_upgrade(ctx, pointer, actions, sheet, building);
+    }
     match building.kind {
-        BuildingKind::OssuaryKiln => production::draw_compact_kiln(ctx, pointer, actions, sheet),
+        BuildingKind::OssuaryKiln => {
+            production::draw_compact_kiln(ctx, pointer, actions, sheet);
+            buildings::draw_compact_upgrade_secondary(ctx, pointer, actions, sheet, building);
+        }
         BuildingKind::WorkShed => {
             let technology = Technology::BindingRoutines;
             let cost = technology.cost(&ctx.data.config);

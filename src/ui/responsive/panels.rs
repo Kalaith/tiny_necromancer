@@ -27,8 +27,65 @@ pub(super) fn draw_compact_panel(
         Panel::Domain => domain::draw_compact_domain_panel(ctx, pointer, actions, sheet),
         Panel::Feed => draw_compact_feed_panel(ctx, pointer, actions, sheet),
         Panel::Market => draw_compact_market_panel(ctx, pointer, actions, sheet),
+        Panel::More => draw_compact_more_panel(ctx, pointer, actions, sheet),
         Panel::None => {}
     }
+}
+
+fn draw_compact_more_panel(
+    ctx: &UiContext<'_>,
+    pointer: Pointer,
+    actions: &mut Vec<UiAction>,
+    sheet: Rect,
+) {
+    compact_panel_title("MORE TOOLS", sheet);
+    draw_text_block(
+        "Open secondary tools only when the cemetery needs them.",
+        sheet.x + 16.0,
+        sheet.y + 112.0,
+        sheet.w - 32.0,
+        28.0,
+        13.0,
+        3.0,
+        dark::TEXT_DIM,
+    );
+    let entries = [
+        (Panel::Undead, "Undead", true),
+        (
+            Panel::Zones,
+            "Zones",
+            ctx.session.research.is_unlocked(Technology::Gravecraft),
+        ),
+        (
+            Panel::Domain,
+            "Domain",
+            ctx.session
+                .research
+                .is_unlocked(Technology::DomainStewardship),
+        ),
+        (Panel::Feed, "History / Notes", true),
+    ];
+    for (index, (panel, label, enabled)) in entries.into_iter().enumerate() {
+        let button = Rect::new(
+            sheet.x + 16.0,
+            sheet.y + 148.0 + index as f32 * 50.0,
+            sheet.w - 32.0,
+            44.0,
+        );
+        if compact_virtual_button(button, label, enabled, ButtonTone::Secondary, 13.0, pointer) {
+            actions.push(UiAction::TogglePanel(panel));
+        }
+    }
+    draw_text_block(
+        "Help · select an actor, use its visible action, and tap Done or Cancel to leave a mode.",
+        sheet.x + 16.0,
+        sheet.y + 356.0,
+        sheet.w - 32.0,
+        28.0,
+        11.0,
+        3.0,
+        dark::ACCENT,
+    );
 }
 
 fn compact_panel_title(title: &str, sheet: Rect) {
@@ -64,15 +121,20 @@ fn draw_compact_build_panel(
         let Some(def) = ctx.data.buildings.get(kind.id()) else {
             continue;
         };
+        let cost = if def.mana_cost > 0 {
+            format!("B{} M{} W{}", def.bones_cost, def.mana_cost, def.wood_cost)
+        } else {
+            format!("B{} W{}", def.bones_cost, def.wood_cost)
+        };
         let label = if sheet.w < 500.0 {
             let short_name = match kind {
                 BuildingKind::WorkShed => "Shed",
                 BuildingKind::GraveLantern => "Lantern",
                 BuildingKind::OssuaryKiln => "Kiln",
             };
-            format!("{} · B{} W{}", short_name, def.bones_cost, def.wood_cost)
+            format!("{} · {cost}", short_name)
         } else {
-            format!("{} · B{} W{}", def.name, def.bones_cost, def.wood_cost)
+            format!("{} · {cost}", def.name)
         };
         let unlocked = kind != BuildingKind::OssuaryKiln
             || ctx
@@ -112,6 +174,30 @@ fn draw_compact_build_panel(
         pointer,
     ) {
         actions.push(UiAction::UnlockPlot);
+    }
+    if let Some(lantern) = ctx.data.buildings.get(BuildingKind::GraveLantern.id()) {
+        let mut blockers = Vec::new();
+        if e.bones < lantern.bones_cost {
+            blockers.push(format!("bones {}", lantern.bones_cost - e.bones));
+        }
+        if e.mana < lantern.mana_cost {
+            blockers.push(format!("mana {}", lantern.mana_cost - e.mana));
+        }
+        if e.wood < lantern.wood_cost {
+            blockers.push(format!("wood {}", lantern.wood_cost - e.wood));
+        }
+        if !blockers.is_empty() {
+            draw_text_block(
+                &format!("Lantern unavailable · need {}", blockers.join(", ")),
+                sheet.x + 16.0,
+                sheet.y + 270.0,
+                sheet.w - 32.0,
+                16.0,
+                10.0,
+                0.0,
+                dark::WARNING,
+            );
+        }
     }
 }
 
@@ -209,6 +295,24 @@ fn draw_compact_undead_panel(
     ) {
         actions.push(UiAction::Raise(UndeadKind::BruteSkeleton));
     }
+    let has_notable = ctx
+        .session
+        .economy
+        .corpses
+        .iter()
+        .any(|corpse| corpse.quality == crate::state::CorpseQuality::Notable);
+    if !has_notable {
+        draw_text_block(
+            "Brute unavailable · requires a Notable corpse.",
+            sheet.x + 16.0,
+            sheet.y + 184.0,
+            sheet.w - 32.0,
+            18.0,
+            11.0,
+            0.0,
+            dark::TEXT_DIM,
+        );
+    }
 }
 
 fn draw_compact_research_panel(
@@ -226,6 +330,7 @@ fn draw_compact_research_panel(
     for (index, technology) in techs.into_iter().enumerate() {
         let y = sheet.y + 110.0 + index as f32 * 54.0;
         let complete = ctx.session.research.is_unlocked(technology);
+        let affordable = progression::can_afford_research(ctx.session, ctx.data, technology);
         draw_text_block(
             technology.label(),
             sheet.x + 16.0,
@@ -245,7 +350,7 @@ fn draw_compact_research_panel(
             14.0,
             9.0,
             0.0,
-            if progression::can_afford_research(ctx.session, ctx.data, technology) {
+            if affordable {
                 dark::ACCENT
             } else {
                 dark::WARNING
@@ -275,7 +380,7 @@ fn draw_compact_research_panel(
             },
             !complete
                 && ctx.session.research.can_start(technology)
-                && progression::can_afford_research(ctx.session, ctx.data, technology)
+                && affordable
                 && ctx.session.phase == GamePhase::Playing,
             if complete {
                 ButtonTone::Secondary

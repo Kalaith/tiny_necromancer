@@ -116,17 +116,17 @@ fn draw_worker_actions(
     actions: &mut Vec<UiAction>,
     panel: Rect,
 ) {
-    for (idx, job) in [
+    let mut jobs = vec![
         JobKind::Dig,
         JobKind::Haul,
         JobKind::Guard,
         JobKind::Wood,
         JobKind::Build,
-        JobKind::Refine,
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    ];
+    if ctx.session.has_building(BuildingKind::OssuaryKiln) {
+        jobs.push(JobKind::Refine);
+    }
+    for (idx, job) in jobs.into_iter().enumerate() {
         let button = Rect::new(
             panel.x + 18.0 + (idx % 3) as f32 * 91.0,
             panel.y + 232.0 + (idx / 3) as f32 * 50.0,
@@ -136,8 +136,7 @@ fn draw_worker_actions(
         if virtual_button(
             button,
             job.label(),
-            ctx.session.phase == GamePhase::Playing
-                && (job != JobKind::Refine || ctx.session.has_building(BuildingKind::OssuaryKiln)),
+            ctx.session.phase == GamePhase::Playing,
             if job == JobKind::Guard {
                 ButtonTone::Secondary
             } else {

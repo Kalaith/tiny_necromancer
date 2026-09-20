@@ -17,13 +17,29 @@ pub(super) fn draw_feed(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec
     if ctx.session.pressure.active_event.is_some() {
         return;
     }
-    if matches!(
-        ctx.panel,
-        Panel::Research | Panel::Orders | Panel::Domain | Panel::Feed
-    ) {
+    if ctx.panel != Panel::None {
         return;
     }
     let operational = alerts::collect(ctx.session, ctx.data);
+    let has_recent_note = ctx
+        .session
+        .pressure
+        .feed
+        .iter()
+        .any(|entry| entry.age_seconds < 18.0);
+    if operational.is_empty() && !has_recent_note {
+        let history_button = Rect::new(20.0, 618.0, 124.0, 44.0);
+        if virtual_button(
+            history_button,
+            "History",
+            true,
+            ButtonTone::Secondary,
+            pointer,
+        ) {
+            actions.push(UiAction::TogglePanel(Panel::Feed));
+        }
+        return;
+    }
     let rect = if operational.is_empty() {
         Rect::new(20.0, 554.0, 310.0, 120.0)
     } else {
@@ -85,7 +101,7 @@ pub(super) fn draw_feed(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec
 
 fn draw_feed_history(ctx: &UiContext<'_>, rect: Rect) {
     for (index, entry) in ctx.session.pressure.feed.iter().take(3).enumerate() {
-        let age_alpha = (1.0 - entry.age_seconds / 18.0).clamp(0.42, 1.0);
+        let age_alpha = (1.0 - entry.age_seconds / 18.0).clamp(0.0, 1.0);
         let text_color = if index == 0 {
             dark::TEXT.with_alpha(age_alpha)
         } else {
@@ -262,6 +278,7 @@ pub(super) fn draw_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Ve
         Panel::Domain => draw_domain_panel(ctx, pointer, actions),
         Panel::Feed => draw_feed_history_panel(ctx, pointer, actions),
         Panel::Market => draw_market_panel(ctx, pointer, actions),
+        Panel::More => {}
         Panel::None => {}
     }
 }
@@ -534,6 +551,24 @@ fn draw_undead_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<Ui
         pointer,
     ) {
         actions.push(UiAction::Raise(UndeadKind::BruteSkeleton));
+    }
+    if !ctx
+        .session
+        .economy
+        .corpses
+        .iter()
+        .any(|corpse| corpse.quality == crate::state::CorpseQuality::Notable)
+    {
+        draw_text_block(
+            "Brute unavailable · requires a Notable corpse.",
+            rect.x + 282.0,
+            rect.y + 96.0,
+            280.0,
+            34.0,
+            11.0,
+            3.0,
+            dark::TEXT_DIM,
+        );
     }
     draw_text_block(
         "Bones become labour; labour makes the next grave possible.",

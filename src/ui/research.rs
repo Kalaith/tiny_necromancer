@@ -82,6 +82,7 @@ fn draw_research_choices(
         let y = rect.y + 154.0 + index as f32 * 70.0;
         let complete = ctx.session.research.is_unlocked(technology);
         let reachable = ctx.session.research.can_start(technology);
+        let affordable = progression::can_afford_research(ctx.session, ctx.data, technology);
         draw_surface(
             Rect::new(rect.x + 24.0, y, 600.0, 56.0),
             &SurfaceStyle::new(if complete {
@@ -118,7 +119,7 @@ fn draw_research_choices(
             18.0,
             11.0,
             0.0,
-            if progression::can_afford_research(ctx.session, ctx.data, technology) {
+            if affordable {
                 dark::ACCENT
             } else {
                 dark::WARNING
@@ -160,7 +161,7 @@ fn draw_research_choices(
         } else if virtual_button(
             Rect::new(rect.x + 478.0, y + 6.0, 124.0, 44.0),
             if reachable { "Study" } else { "Locked" },
-            reachable,
+            reachable && affordable,
             ButtonTone::Secondary,
             pointer,
         ) {
@@ -232,8 +233,12 @@ fn draw_zone_controls(
         );
         if virtual_button(
             button,
-            kind.label(),
-            ctx.zone_mode != Some(kind),
+            if ctx.zone_mode == Some(kind) {
+                "Done"
+            } else {
+                kind.label()
+            },
+            true,
             if ctx.zone_mode == Some(kind) {
                 ButtonTone::Positive
             } else {

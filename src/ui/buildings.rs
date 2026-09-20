@@ -33,6 +33,37 @@ pub(super) fn draw_compact_upgrade(
     sheet: Rect,
     building: &Building,
 ) {
+    draw_compact_upgrade_at(ctx, pointer, actions, sheet, building, sheet.y + 104.0);
+}
+
+pub(super) fn draw_compact_upgrade_secondary(
+    ctx: &UiContext<'_>,
+    pointer: Pointer,
+    actions: &mut Vec<UiAction>,
+    sheet: Rect,
+    building: &Building,
+) {
+    let button = Rect::new(sheet.right() - 112.0, sheet.y + 76.0, 96.0, 44.0);
+    if compact_virtual_button(
+        button,
+        "Reinforce",
+        upgrade_enabled(ctx, building),
+        upgrade_tone(ctx, building),
+        10.0,
+        pointer,
+    ) {
+        actions.push(UiAction::UpgradeBuilding(building.kind));
+    }
+}
+
+fn draw_compact_upgrade_at(
+    ctx: &UiContext<'_>,
+    pointer: Pointer,
+    actions: &mut Vec<UiAction>,
+    sheet: Rect,
+    building: &Building,
+    y: f32,
+) {
     let label = if upgrade_enabled(ctx, building) {
         format!(
             "{} · {}",
@@ -43,7 +74,7 @@ pub(super) fn draw_compact_upgrade(
         upgrade_label(ctx, building)
     };
     if compact_virtual_button(
-        Rect::new(sheet.x + 16.0, sheet.y + 104.0, sheet.w - 32.0, 44.0),
+        Rect::new(sheet.x + 16.0, y, sheet.w - 32.0, 44.0),
         &label,
         upgrade_enabled(ctx, building),
         upgrade_tone(ctx, building),

@@ -37,6 +37,7 @@ pub struct Game {
     motions: movement::MotionState,
     animation: AnimationClock,
     panel: Panel,
+    sheet_collapsed: bool,
     placement: Option<BuildingKind>,
     zone_mode: Option<ZoneKind>,
     domain_overlays: DomainOverlays,
@@ -93,13 +94,8 @@ impl Game {
         let mut assets = AssetManager::new();
         let placeholder = Image::gen_image_color(16, 16, Color::new(0.22, 0.12, 0.28, 1.0));
         assets.set_placeholder_texture_direct(Texture2D::from_image(&placeholder));
-        let loaded_assets = assets.load_texture_configs(&data.texture_manifest).await;
-        let mut notifications = NotificationManager::new();
-        notifications.info(
-            data.text
-                .assets_loaded
-                .replace("{count}", &loaded_assets.to_string()),
-        );
+        assets.load_texture_configs(&data.texture_manifest).await;
+        let notifications = NotificationManager::new();
         let session = GameSession::new(&data.config);
         let name_generator = NameGenerator::new();
         let motions = movement::MotionState::new(&session);
@@ -121,6 +117,7 @@ impl Game {
             motions,
             animation: AnimationClock::default(),
             panel: Panel::None,
+            sheet_collapsed: true,
             placement: None,
             zone_mode: None,
             domain_overlays: DomainOverlays::default(),
@@ -184,34 +181,40 @@ impl Game {
         } else {
             VirtualUi::new(ui::LOGICAL_WIDTH, ui::LOGICAL_HEIGHT)
         };
-        let layout = ui::UiLayout::for_dimensions(
+        let sheet_is_collapsed = self.sheet_collapsed
+            && self.panel == Panel::None
+            && self.session.phase != GamePhase::Paused;
+        let layout = ui::UiLayout::for_dimensions_with_sheet(
             viewport.logical_width,
             viewport.logical_height,
             self.panel,
+            sheet_is_collapsed,
         );
         let mouse = viewport.mouse_position();
         let rect = layout.world_rect;
         let touch_frame = self.touch_gesture.update();
         self.touch_claimed = false;
-        if layout.compact {
-            if touch_frame.active {
-                let frame = TouchGestureFrame {
-                    pan: touch_frame.pan / viewport.scale,
-                    center: viewport.screen_to_ui(touch_frame.center),
-                    ..touch_frame
-                };
-                if !self.touch_camera_owned && frame.claimed {
-                    self.touch_camera_owned = rect.contains(frame.center);
-                }
-                if self.touch_camera_owned && frame.claimed {
-                    self.camera.apply_gesture(rect, &frame, (0.75, 1.5));
-                }
-                self.touch_claimed = frame.claimed;
-            } else {
-                self.touch_claimed = touch_frame.claimed;
-                self.touch_camera_owned = false;
+        if touch_frame.active {
+            let frame = TouchGestureFrame {
+                pan: touch_frame.pan / viewport.scale,
+                center: viewport.screen_to_ui(touch_frame.center),
+                ..touch_frame
+            };
+            if !self.touch_camera_owned && frame.claimed {
+                self.touch_camera_owned = rect.contains(frame.center)
+                    && !ui::camera_input_owned(
+                        frame.center,
+                        &layout,
+                        self.panel,
+                        self.session.world.selected.is_some(),
+                    );
             }
+            if self.touch_camera_owned && frame.claimed {
+                self.camera.apply_gesture(rect, &frame, (0.75, 1.5));
+            }
+            self.touch_claimed = frame.claimed;
         } else {
+            self.touch_claimed = touch_frame.claimed;
             self.touch_camera_owned = false;
         }
         if rect.contains(mouse) {
@@ -233,10 +236,16 @@ impl Game {
         } else {
             self.camera_drag = None;
         }
+        let tile_size = (rect.w / self.session.world_width() as f32)
+            .min(rect.h / self.session.world_height() as f32);
+        let map_half = vec2(
+            self.session.world_width() as f32 * tile_size * 0.5,
+            self.session.world_height() as f32 * tile_size * 0.5,
+        );
         self.camera.constrain(
             rect,
-            CameraBounds::new(vec2(-80.0, -60.0), vec2(80.0, 60.0)),
-            CameraBoundsPolicy::TargetInside,
+            CameraBounds::new(-map_half, map_half),
+            CameraBoundsPolicy::KeepVisible { pixels: 0.0 },
         );
     }
 
@@ -250,10 +259,14 @@ impl Game {
         } else {
             begin_virtual_ui_frame(ui::LOGICAL_WIDTH, ui::LOGICAL_HEIGHT)
         };
-        let layout = ui::UiLayout::for_dimensions(
+        let sheet_is_collapsed = self.sheet_collapsed
+            && self.panel == Panel::None
+            && self.session.phase != GamePhase::Paused;
+        let layout = ui::UiLayout::for_dimensions_with_sheet(
             virtual_ui.logical_width,
             virtual_ui.logical_height,
             self.panel,
+            sheet_is_collapsed,
         );
         let ctx = UiContext {
             data: &self.data,
@@ -271,6 +284,7 @@ impl Game {
             domain_overlays: self.domain_overlays,
             layout,
             touch_claimed: self.touch_claimed,
+            sheet_collapsed: self.sheet_collapsed,
         };
         for action in ui::draw_game_ui(ctx) {
             self.events.push(action);
