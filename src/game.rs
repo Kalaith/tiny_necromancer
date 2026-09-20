@@ -39,6 +39,7 @@ pub struct Game {
     animation: AnimationClock,
     panel: Panel,
     sheet_collapsed: bool,
+    feed_page: usize,
     placement: Option<BuildingKind>,
     zone_mode: Option<ZoneKind>,
     domain_overlays: DomainOverlays,
@@ -120,6 +121,7 @@ impl Game {
             animation: AnimationClock::default(),
             panel: Panel::None,
             sheet_collapsed: true,
+            feed_page: 0,
             placement: None,
             zone_mode: None,
             domain_overlays: DomainOverlays::default(),
@@ -325,6 +327,7 @@ impl Game {
             layout,
             touch_claimed: self.touch_claimed,
             sheet_collapsed: self.sheet_collapsed,
+            feed_page: self.feed_page,
         };
         for action in ui::draw_game_ui(ctx) {
             self.events.push(action);

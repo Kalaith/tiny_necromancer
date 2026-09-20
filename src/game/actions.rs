@@ -48,6 +48,7 @@ impl Game {
             UiAction::TogglePanel(panel) => self.toggle_panel(panel),
             UiAction::ToggleZone(kind) => self.toggle_zone(kind),
             UiAction::PaintZone(tile) => self.paint_zone(tile),
+            UiAction::PageFeed(delta) => self.page_feed(delta),
             UiAction::ClearSelection => self.clear_selection(),
             UiAction::ToggleCompactSheet => self.toggle_compact_sheet(),
         }
@@ -64,6 +65,7 @@ impl Game {
         self.animation.reset();
         self.panel = Panel::None;
         self.sheet_collapsed = true;
+        self.feed_page = 0;
         self.placement = None;
         self.zone_mode = None;
         self.domain_overlays = DomainOverlays::default();
@@ -220,6 +222,9 @@ impl Game {
         if self.zone_mode.is_some() && panel != Panel::Zones {
             self.zone_mode = None;
         }
+        if panel != Panel::Feed {
+            self.feed_page = 0;
+        }
         self.panel = if self.panel == panel {
             Panel::None
         } else {
@@ -248,6 +253,12 @@ impl Game {
             self.panel = Panel::None;
         }
         self.sheet_collapsed = !self.sheet_collapsed;
+    }
+
+    fn page_feed(&mut self, delta: i32) {
+        let page_count = self.session.pressure.feed.len().saturating_sub(1) / 3 + 1;
+        let page = self.feed_page as i32 + delta;
+        self.feed_page = page.clamp(0, page_count.saturating_sub(1) as i32) as usize;
     }
 
     fn select_tile(&mut self, tile: macroquad_toolkit::grid::TilePos) {
@@ -488,6 +499,7 @@ impl Game {
                 self.camera_focus_pending = true;
                 self.panel = Panel::None;
                 self.sheet_collapsed = true;
+                self.feed_page = 0;
                 self.placement = None;
                 self.zone_mode = None;
                 self.camera_drag = None;

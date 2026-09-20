@@ -258,8 +258,9 @@ remove costs, meaningful warnings, access to help, or recovery controls.
     queue, district route gap and active market contract. Scroll/tap to the last
     item and close without issuing an underlying map action. Check narrow
     readability visually rather than preserving the test's 9-pixel expectation.
-    **Remaining:** add readable scrolling/paging for overflowing Notes, market,
-    and production content; Domain now fits its final action at 800 × 600.
+    **Remaining:** complete the equivalent dense-state browser checks for market
+    and production; Domain now fits its final action at 800 × 600 and compact
+    Notes now pages through the full archive without shrinking type.
 
 - [ ] **UI-09 — Separate fading events from persistent, actionable current warnings.**
   - **Depends on:** UI-02/UI-08; retain history and recovery routes.

@@ -522,7 +522,25 @@ fn draw_compact_feed_panel(
     ) {
         actions.push(UiAction::TogglePanel(Panel::None));
     }
-    for (index, entry) in ctx.session.pressure.feed.iter().take(4).enumerate() {
+    let page_size = 3;
+    let page_count = ctx
+        .session
+        .pressure
+        .feed
+        .len()
+        .saturating_sub(1)
+        / page_size
+        + 1;
+    let page = ctx.feed_page.min(page_count.saturating_sub(1));
+    for (index, entry) in ctx
+        .session
+        .pressure
+        .feed
+        .iter()
+        .skip(page * page_size)
+        .take(page_size)
+        .enumerate()
+    {
         let y = sheet.y + if show_activity { 148.0 } else { 132.0 } + index as f32 * 52.0;
         draw_text_block(
             &entry.message,
@@ -538,5 +556,37 @@ fn draw_compact_feed_panel(
                 dark::TEXT_DIM
             },
         );
+    }
+    if page_count > 1 {
+        let y = sheet.y + 332.0;
+        if compact_virtual_button(
+            Rect::new(sheet.x + 16.0, y, 94.0, 44.0),
+            "Earlier",
+            page > 0,
+            ButtonTone::Secondary,
+            11.0,
+            pointer,
+        ) {
+            actions.push(UiAction::PageFeed(-1));
+        }
+        draw_text_centered_in_box(
+            &format!("Page {} / {}", page + 1, page_count),
+            sheet.x + 118.0,
+            y,
+            sheet.w - 236.0,
+            44.0,
+            11.0,
+            dark::TEXT_DIM,
+        );
+        if compact_virtual_button(
+            Rect::new(sheet.right() - 110.0, y, 94.0, 44.0),
+            "Later",
+            page + 1 < page_count,
+            ButtonTone::Secondary,
+            11.0,
+            pointer,
+        ) {
+            actions.push(UiAction::PageFeed(1));
+        }
     }
 }

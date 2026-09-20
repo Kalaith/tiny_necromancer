@@ -127,6 +127,7 @@ pub enum UiAction {
     TogglePanel(Panel),
     ToggleZone(ZoneKind),
     PaintZone(TilePos),
+    PageFeed(i32),
     ResolveEvent(String),
     ZoomCamera(CameraZoom),
     CenterCamera,
@@ -151,6 +152,7 @@ pub struct UiContext<'a> {
     pub layout: UiLayout,
     pub touch_claimed: bool,
     pub sheet_collapsed: bool,
+    pub feed_page: usize,
 }
 
 pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
