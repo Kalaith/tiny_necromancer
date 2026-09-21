@@ -342,10 +342,17 @@ impl Game {
             self.events.push(action);
         }
         end_virtual_ui_frame();
-        self.notifications
-            .draw_with_config(&NotificationRenderConfig {
-                anchor: NotificationAnchor::TopRight,
+        self.notifications.draw_with_config_and_offset(
+            &NotificationRenderConfig {
+                anchor: NotificationAnchor::TopLeft,
+                margin: 16.0,
+                width: 220.0,
+                row_height: 44.0,
+                padding: 8.0,
+                font_size: 12.0,
                 ..Default::default()
-            });
+            },
+            vec2(0.0, 160.0),
+        );
     }
 }
