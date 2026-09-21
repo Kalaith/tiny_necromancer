@@ -464,20 +464,8 @@ fn draw_readout_line(label: &str, value: &str, x: f32, y: f32, color: Color) {
     draw_text_block(value, x + 148.0, y, 470.0, 18.0, 13.0, 0.0, color);
 }
 
-fn alert_action(ctx: &UiContext<'_>, target: Selection) -> UiAction {
-    match target {
-        Selection::Worker(index) => UiAction::SelectWorker(index),
-        Selection::Necromancer => UiAction::SelectNecromancer,
-        Selection::Ground(tile) => UiAction::SelectTile(tile),
-        Selection::Grave(index) => ctx.session.world.plots.get(index).map_or(
-            UiAction::SelectTile(ctx.session.world.stockpile_position()),
-            |plot| UiAction::SelectTile(plot.position),
-        ),
-        Selection::Building(index) => ctx.session.world.buildings.get(index).map_or(
-            UiAction::SelectTile(ctx.session.world.stockpile_position()),
-            |building| UiAction::SelectTile(building.position),
-        ),
-    }
+fn alert_action(_ctx: &UiContext<'_>, target: Selection) -> UiAction {
+    UiAction::RevealSelection(target)
 }
 
 fn zone_tile_count(ctx: &UiContext<'_>) -> usize {

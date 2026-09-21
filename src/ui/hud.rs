@@ -390,14 +390,24 @@ pub(super) fn draw_command_dock(
         0.0,
         dark::TEXT_DIM,
     );
-    let labels = [
-        (Panel::Build, "Build"),
-        (Panel::Orders, "Orders"),
-        (Panel::Undead, "Undead"),
-        (Panel::Research, "Research"),
-        (Panel::Zones, "Zones"),
-        (Panel::Domain, "Domain"),
-    ];
+    let mut labels = vec![(Panel::Build, "Build"), (Panel::Undead, "Undead")];
+    if ctx
+        .session
+        .research
+        .is_unlocked(Technology::BindingRoutines)
+    {
+        labels.extend([(Panel::Orders, "Orders"), (Panel::Research, "Research")]);
+    }
+    if ctx.session.research.is_unlocked(Technology::Gravecraft) {
+        labels.push((Panel::Zones, "Zones"));
+    }
+    if ctx
+        .session
+        .research
+        .is_unlocked(Technology::DomainStewardship)
+    {
+        labels.push((Panel::Domain, "Domain"));
+    }
     for (index, (panel, label)) in labels.into_iter().enumerate() {
         let button = Rect::new(
             rect.x + 106.0 + index as f32 * 96.0,
@@ -408,18 +418,7 @@ pub(super) fn draw_command_dock(
         if virtual_button(
             button,
             label,
-            match panel {
-                Panel::Zones => ctx.session.research.is_unlocked(Technology::Gravecraft),
-                Panel::Domain => ctx
-                    .session
-                    .research
-                    .is_unlocked(Technology::DomainStewardship),
-                Panel::Orders | Panel::Research => ctx
-                    .session
-                    .research
-                    .is_unlocked(Technology::BindingRoutines),
-                _ => true,
-            },
+            true,
             if ctx.panel == panel {
                 ButtonTone::Positive
             } else {

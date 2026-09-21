@@ -133,6 +133,9 @@ pub enum UiAction {
     CenterCamera,
     ClearSelection,
     ToggleCompactSheet,
+    ToggleResearchTree,
+    ToggleHelp,
+    RevealSelection(Selection),
 }
 
 pub struct UiContext<'a> {
@@ -153,6 +156,8 @@ pub struct UiContext<'a> {
     pub touch_claimed: bool,
     pub sheet_collapsed: bool,
     pub feed_page: usize,
+    pub research_tree_expanded: bool,
+    pub help_dismissed: bool,
 }
 
 pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
@@ -180,6 +185,7 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
         return actions;
     }
     hud::draw_status_strip(&ctx, pointer, &mut actions);
+    draw_desktop_camera_controls(&ctx, pointer, &mut actions);
     if ctx.panel == Panel::None {
         hud::draw_inspector(&ctx, pointer, &mut actions);
     }
@@ -229,6 +235,15 @@ fn ui_occludes(point: Vec2, ctx: &UiContext<'_>) -> bool {
                 .is_some_and(|toggle| toggle.contains_point(point));
     }
     let dock = Rect::new(298.0, 618.0, 684.0, 86.0);
+    let camera_controls = ctx
+        .layout
+        .camera_controls()
+        .iter()
+        .any(|control| control.contains_point(point));
+    let help_control = ctx
+        .layout
+        .help_control()
+        .is_some_and(|control| control.contains_point(point));
     let inspector = if ctx.session.world.selected.is_some() && ctx.panel == Panel::None {
         Rect::new(952.0, 86.0, 310.0, 516.0)
     } else {
@@ -250,7 +265,8 @@ fn ui_occludes(point: Vec2, ctx: &UiContext<'_>) -> bool {
                 Rect::new(350.0, 460.0, 580.0, 146.0)
             }
         }
-        Panel::More | Panel::None => Rect::new(0.0, 0.0, 0.0, 0.0),
+        Panel::More => Rect::new(238.0, 106.0, 680.0, 510.0),
+        Panel::None => Rect::new(0.0, 0.0, 0.0, 0.0),
     };
     let feed = if ctx.panel != Panel::None {
         Rect::new(0.0, 0.0, 0.0, 0.0)
@@ -267,7 +283,9 @@ fn ui_occludes(point: Vec2, ctx: &UiContext<'_>) -> bool {
     } else {
         Rect::new(0.0, 0.0, 0.0, 0.0)
     };
-    dock.contains_point(point)
+    camera_controls
+        || help_control
+        || dock.contains_point(point)
         || inspector.contains_point(point)
         || panel.contains_point(point)
         || feed.contains_point(point)
@@ -294,6 +312,13 @@ pub fn camera_input_owned(point: Vec2, layout: &UiLayout, panel: Panel, selected
                 .is_some_and(|toggle| toggle.contains_point(point));
     }
     let dock = Rect::new(298.0, 618.0, 684.0, 86.0);
+    let camera_controls = layout
+        .camera_controls()
+        .iter()
+        .any(|control| control.contains_point(point));
+    let help_control = layout
+        .help_control()
+        .is_some_and(|control| control.contains_point(point));
     let inspector = if selected {
         Rect::new(952.0, 86.0, 310.0, 516.0)
     } else {
@@ -305,9 +330,12 @@ pub fn camera_input_owned(point: Vec2, layout: &UiLayout, panel: Panel, selected
         }
         Panel::Build | Panel::Undead => Rect::new(350.0, 460.0, 580.0, 146.0),
         Panel::Zones => Rect::new(350.0, 410.0, 580.0, 196.0),
-        Panel::More | Panel::None => Rect::new(0.0, 0.0, 0.0, 0.0),
+        Panel::More => Rect::new(238.0, 106.0, 680.0, 510.0),
+        Panel::None => Rect::new(0.0, 0.0, 0.0, 0.0),
     };
-    dock.contains_point(point)
+    camera_controls
+        || help_control
+        || dock.contains_point(point)
         || inspector.contains_point(point)
         || panel_rect.contains_point(point)
         || Rect::new(20.0, 490.0, 310.0, 184.0).contains_point(point)
@@ -315,4 +343,68 @@ pub fn camera_input_owned(point: Vec2, layout: &UiLayout, panel: Panel, selected
         || Rect::new(0.0, 0.0, LOGICAL_WIDTH, 84.0).contains_point(point)
         || pause_control_rect().contains_point(point)
         || placement_cancel_rect().contains_point(point)
+}
+
+fn draw_desktop_camera_controls(
+    ctx: &UiContext<'_>,
+    pointer: Pointer,
+    actions: &mut Vec<UiAction>,
+) {
+    if ctx.session.phase != GamePhase::Playing {
+        return;
+    }
+    let [zoom_in, zoom_out, recenter] = ctx.layout.camera_controls();
+    let zoom = ctx.camera.zoom();
+    if components::compact_virtual_button(
+        zoom_in,
+        "+",
+        responsive::compact_zoom_in_enabled(zoom),
+        ButtonTone::Secondary,
+        16.0,
+        pointer,
+    ) {
+        actions.push(UiAction::ZoomCamera(CameraZoom::In));
+    }
+    if components::compact_virtual_button(
+        zoom_out,
+        "-",
+        responsive::compact_zoom_out_enabled(zoom),
+        ButtonTone::Secondary,
+        16.0,
+        pointer,
+    ) {
+        actions.push(UiAction::ZoomCamera(CameraZoom::Out));
+    }
+    if components::compact_virtual_button(
+        recenter,
+        "Recenter",
+        true,
+        ButtonTone::Secondary,
+        11.0,
+        pointer,
+    ) {
+        actions.push(UiAction::CenterCamera);
+    }
+    if let Some(help) = ctx.layout.help_control() {
+        if components::compact_virtual_button(
+            help,
+            "Help",
+            true,
+            ButtonTone::Secondary,
+            11.0,
+            pointer,
+        ) {
+            actions.push(UiAction::TogglePanel(Panel::More));
+        }
+    }
+    draw_text_block(
+        &format!("MAP {:.0}% · right-drag / wheel", zoom * 100.0),
+        recenter.right() + 92.0,
+        recenter.y + 14.0,
+        260.0,
+        16.0,
+        10.0,
+        0.0,
+        dark::TEXT_DIM,
+    );
 }

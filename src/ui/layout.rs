@@ -89,6 +89,22 @@ impl UiLayout {
         ]
     }
 
+    pub fn camera_controls(&self) -> [Rect; 3] {
+        if self.compact {
+            self.compact_camera_controls()
+        } else {
+            [
+                Rect::new(20.0, 88.0, 44.0, 44.0),
+                Rect::new(68.0, 88.0, 44.0, 44.0),
+                Rect::new(116.0, 88.0, 96.0, 44.0),
+            ]
+        }
+    }
+
+    pub fn help_control(&self) -> Option<Rect> {
+        (!self.compact).then_some(Rect::new(224.0, 88.0, 72.0, 44.0))
+    }
+
     pub fn compact_sheet_toggle(&self) -> Option<Rect> {
         if !self.compact || self.sheet_rect.h <= 80.0 {
             return None;

@@ -7,8 +7,8 @@ use super::orders::draw_orders_panel;
 use super::research::{draw_research_panel, draw_zones_panel};
 use super::{Panel, UiAction, UiContext};
 use crate::engine::alerts::{self, AlertSeverity};
-use crate::engine::districts;
-use crate::state::{BuildingKind, Selection, Technology, UndeadKind};
+use crate::engine::{districts, progression};
+use crate::state::{BuildingKind, Selection, UndeadKind};
 use macroquad::prelude::*;
 use macroquad_toolkit::prelude::*;
 use macroquad_toolkit::ui::Pointer;
@@ -128,20 +128,8 @@ fn alert_tone(severity: AlertSeverity) -> ButtonTone {
     }
 }
 
-fn alert_action(ctx: &UiContext<'_>, target: Selection) -> UiAction {
-    match target {
-        Selection::Worker(index) => UiAction::SelectWorker(index),
-        Selection::Necromancer => UiAction::SelectNecromancer,
-        Selection::Ground(tile) => UiAction::SelectTile(tile),
-        Selection::Grave(index) => ctx.session.world.plots.get(index).map_or(
-            UiAction::SelectTile(ctx.session.world.stockpile_position()),
-            |plot| UiAction::SelectTile(plot.position),
-        ),
-        Selection::Building(index) => ctx.session.world.buildings.get(index).map_or(
-            UiAction::SelectTile(ctx.session.world.stockpile_position()),
-            |building| UiAction::SelectTile(building.position),
-        ),
-    }
+fn alert_action(_ctx: &UiContext<'_>, target: Selection) -> UiAction {
+    UiAction::RevealSelection(target)
 }
 
 pub(super) fn draw_minimap(ctx: &UiContext<'_>) {
@@ -278,8 +266,89 @@ pub(super) fn draw_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Ve
         Panel::Domain => draw_domain_panel(ctx, pointer, actions),
         Panel::Feed => draw_feed_history_panel(ctx, pointer, actions),
         Panel::Market => draw_market_panel(ctx, pointer, actions),
-        Panel::More => {}
+        Panel::More => draw_more_panel(ctx, pointer, actions),
         Panel::None => {}
+    }
+}
+
+fn draw_more_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAction>) {
+    let rect = Rect::new(238.0, 106.0, 680.0, 490.0);
+    draw_surface(
+        rect,
+        &SurfaceStyle::new(Color::new(0.045, 0.055, 0.055, 0.98))
+            .with_border(1.0, Color::new(0.58, 0.70, 0.62, 0.75)),
+    );
+    draw_text_block(
+        "HELP",
+        rect.x + 24.0,
+        rect.y + 20.0,
+        160.0,
+        22.0,
+        18.0,
+        0.0,
+        dark::TEXT_BRIGHT,
+    );
+    draw_text_block(
+        "Select a grave, worker, or structure, then use its visible action.",
+        rect.x + 24.0,
+        rect.y + 66.0,
+        rect.w - 48.0,
+        24.0,
+        16.0,
+        3.0,
+        dark::TEXT,
+    );
+    draw_text_block(
+        "Research reveals new tools in order. Costs and current blockers stay beside the action that needs them.",
+        rect.x + 24.0,
+        rect.y + 108.0,
+        rect.w - 48.0,
+        42.0,
+        15.0,
+        4.0,
+        dark::TEXT_DIM,
+    );
+    draw_text_block(
+        "Placement and zone painting end through their visible Cancel or Done control. Pause holds the cemetery safely for Save and Load.",
+        rect.x + 24.0,
+        rect.y + 174.0,
+        rect.w - 48.0,
+        42.0,
+        15.0,
+        4.0,
+        dark::TEXT_DIM,
+    );
+    if virtual_button(
+        Rect::new(rect.x + 24.0, rect.y + 252.0, 250.0, 48.0),
+        if ctx.help_dismissed {
+            "Show context tips"
+        } else {
+            "Hide context tips"
+        },
+        true,
+        ButtonTone::Secondary,
+        pointer,
+    ) {
+        actions.push(UiAction::ToggleHelp);
+    }
+    draw_text_block(
+        "Context tips explain the next decision and can be reopened here.",
+        rect.x + 24.0,
+        rect.y + 314.0,
+        rect.w - 48.0,
+        20.0,
+        13.0,
+        0.0,
+        dark::ACCENT,
+    );
+    if virtual_button(
+        Rect::new(rect.right() - 112.0, rect.y + 14.0, 88.0, 44.0),
+        "Close",
+        true,
+        ButtonTone::Secondary,
+        pointer,
+    ) {
+        actions.push(UiAction::TogglePanel(Panel::None));
     }
 }
 
@@ -437,13 +506,16 @@ fn draw_build_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiA
     );
     let e = &ctx.session.economy;
     if let Some(def) = ctx.data.buildings.get(BuildingKind::WorkShed.id()) {
+        let availability =
+            progression::building_availability(ctx.session, ctx.data, BuildingKind::WorkShed);
         if virtual_button(
             Rect::new(rect.x + 18.0, rect.y + 42.0, 250.0, 48.0),
-            &format!("Work shed · B{} W{}", def.bones_cost, def.wood_cost),
-            !ctx.session.has_building(BuildingKind::WorkShed)
-                && !ctx.session.building_in_progress(BuildingKind::WorkShed)
-                && e.bones >= def.bones_cost
-                && e.wood >= def.wood_cost,
+            &building_button_label(
+                "Work shed",
+                &format!("B{} W{}", def.bones_cost, def.wood_cost),
+                availability.as_ref().err(),
+            ),
+            availability.is_ok(),
             ButtonTone::Primary,
             pointer,
         ) {
@@ -451,17 +523,16 @@ fn draw_build_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiA
         }
     }
     if let Some(def) = ctx.data.buildings.get(BuildingKind::GraveLantern.id()) {
+        let availability =
+            progression::building_availability(ctx.session, ctx.data, BuildingKind::GraveLantern);
         if virtual_button(
             Rect::new(rect.x + 282.0, rect.y + 42.0, 280.0, 48.0),
-            &format!(
-                "Grave lantern · B{} M{} W{}",
-                def.bones_cost, def.mana_cost, def.wood_cost
+            &building_button_label(
+                "Grave lantern",
+                &format!("B{} M{} W{}", def.bones_cost, def.mana_cost, def.wood_cost),
+                availability.as_ref().err(),
             ),
-            !ctx.session.has_building(BuildingKind::GraveLantern)
-                && !ctx.session.building_in_progress(BuildingKind::GraveLantern)
-                && e.bones >= def.bones_cost
-                && e.mana >= def.mana_cost
-                && e.wood >= def.wood_cost,
+            availability.is_ok(),
             ButtonTone::Secondary,
             pointer,
         ) {
@@ -481,29 +552,33 @@ fn draw_build_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiA
         actions.push(UiAction::UnlockPlot);
     }
     if let Some(def) = ctx.data.buildings.get(BuildingKind::OssuaryKiln.id()) {
-        let unlocked = ctx
-            .session
-            .research
-            .is_unlocked(Technology::OssuaryLogistics);
-        let label = if unlocked {
-            format!("Ossuary kiln · B{} W{}", def.bones_cost, def.wood_cost)
-        } else {
-            "Ossuary kiln · Logistics locked".to_owned()
-        };
+        let availability =
+            progression::building_availability(ctx.session, ctx.data, BuildingKind::OssuaryKiln);
         if virtual_button(
             Rect::new(rect.x + 282.0, rect.y + 102.0, 280.0, 44.0),
-            &label,
-            unlocked
-                && !ctx.session.has_building(BuildingKind::OssuaryKiln)
-                && !ctx.session.building_in_progress(BuildingKind::OssuaryKiln)
-                && e.bones >= def.bones_cost
-                && e.wood >= def.wood_cost,
+            &building_button_label(
+                "Ossuary kiln",
+                &format!("B{} W{}", def.bones_cost, def.wood_cost),
+                availability.as_ref().err(),
+            ),
+            availability.is_ok(),
             ButtonTone::Secondary,
             pointer,
         ) {
             actions.push(UiAction::BeginPlacement(BuildingKind::OssuaryKiln));
         }
     }
+}
+
+fn building_button_label(name: &str, cost: &str, blocker: Option<&String>) -> String {
+    blocker.map_or_else(
+        || format!("{name} · {cost}"),
+        |reason| {
+            let reason = reason.trim_end_matches('.');
+            let reason = reason.strip_prefix("Study ").map_or(reason, |rest| rest);
+            format!("{name} · {reason}")
+        },
+    )
 }
 
 fn draw_undead_panel(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAction>) {

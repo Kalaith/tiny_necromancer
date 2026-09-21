@@ -73,3 +73,16 @@ fn compact_camera_controls_are_touch_sized_and_inside_the_world() {
         assert!(control.bottom() <= layout.world_rect.bottom());
     }
 }
+
+#[test]
+fn desktop_camera_controls_are_visible_and_touch_sized() {
+    let layout = UiLayout::for_dimensions(1280.0, 720.0, Panel::None);
+
+    for control in layout.camera_controls() {
+        assert!(control.w >= 44.0 && control.h >= 44.0);
+        assert!(control.right() <= layout.logical_width);
+        assert!(control.bottom() <= layout.logical_height);
+    }
+    let help = layout.help_control().expect("desktop help route");
+    assert!(help.w >= 44.0 && help.h >= 44.0);
+}

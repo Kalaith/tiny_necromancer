@@ -95,10 +95,12 @@ fn draw_compact_collapsed_sheet(
     );
     let warning = crate::engine::alerts::collect(ctx.session, ctx.data)
         .into_iter()
-        .find_map(|alert| {
-            alert
-                .target
-                .map(|target| (alert.title, panels::compact_advisory_action(ctx, target)))
+        .next()
+        .map(|alert| {
+            let action = alert.target.map_or(UiAction::ToggleCompactSheet, |target| {
+                panels::compact_advisory_action(ctx, target)
+            });
+            (alert.title, action)
         });
     if let Some((title, _)) = warning.as_ref() {
         draw_text_block(

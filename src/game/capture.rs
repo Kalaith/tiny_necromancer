@@ -13,22 +13,30 @@ use macroquad_toolkit::camera::CameraTransform;
 
 impl Game {
     pub fn begin_capture_scene(&mut self, scene: &str) {
+        let base_scene = scene
+            .strip_suffix("-compact")
+            .or_else(|| scene.strip_suffix("-minimum"))
+            .unwrap_or(scene);
         self.session = GameSession::new(&self.data.config);
-        if scene != "menu" {
+        if base_scene != "menu" {
             self.session.begin();
         }
         self.notifications.clear();
         self.events.drain().for_each(drop);
         self.tick_accumulator = 0.0;
+        self.camera_focus_pending = base_scene != "menu";
         self.motions.reset(&self.session);
         self.animation.reset();
-        self.camera = CameraTransform::new(Vec2::ZERO, 1.0).expect("valid initial camera");
+        self.camera = CameraTransform::new(Vec2::ZERO, 1.15).expect("valid initial camera");
         self.camera_drag = None;
         self.panel = Panel::None;
+        self.sheet_collapsed = true;
+        self.research_tree_expanded = false;
+        self.help_dismissed = false;
         self.placement = None;
         self.zone_mode = None;
         self.domain_overlays = DomainOverlays::default();
-        match scene {
+        match base_scene {
             "menu" | "gameplay" | "scrolled" => {}
             "research" => self.prepare_capture_research(),
             "orders" => self.prepare_capture_orders(),

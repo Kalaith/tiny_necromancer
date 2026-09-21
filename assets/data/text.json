@@ -1,7 +1,7 @@
 {
   "new_game": "A fresh graveyard is ready. Select Grave 01, then tap Assign Dig.",
   "victory": "The tiny operation has reached its finish line.",
-  "assets_loaded": "Cemetery ready; {count} authored textures loaded",
+  "assets_loaded": "The cemetery is ready; the old lanterns still remember the paths.",
   "movement_cancelled_feed": "The necromancer holds position; movement cancelled.",
   "movement_cancelled_notification": "Necromancer movement cancelled.",
   "movement_started_feed": "The necromancer walks toward {x}, {y}.",
@@ -10,9 +10,9 @@
   "production_cancelled": "Reserved cycle cancelled; materials returned.",
   "save_success": "Saved the cemetery.",
   "load_success": "Loaded the cemetery.",
-  "placement_guidance": "Tap an open tile in the world, or cancel placement below.",
+  "placement_guidance": "Tap an open tile in the cemetery; use Cancel Placement to return.",
   "grave_open_hint": "The earth is yielding bones and the chance of a corpse remnant.",
-  "grave_ready_hint": "A worker can dig here. Need shed timber? Assign Gather Wood, then Haul the loose wood into the stockpile.",
+  "grave_ready_hint": "Next step · Assign Dig. If the shed needs timber, use Gather Wood, then Haul.",
   "lantern_hint": "The lantern softens suspicion around every grave.",
   "invalid_zone_tile": "Mark a clearing, grave, or forest tile inside the cemetery.",
   "research": [

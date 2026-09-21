@@ -96,15 +96,20 @@ pub(super) fn draw_kiln_inspector(
         actions.push(UiAction::UseWardCharge);
     }
     let input_status = active_order(ctx, building.kind).map_or_else(
-        || "Inputs · no cycle requested".to_owned(),
+        || format!("Recipe · {} · no cycle loaded", recipe.name),
         |order| {
             if order.bones_remaining > 0 || order.wood_remaining > 0 {
                 format!(
                     "Inputs waiting · B{} W{} · Haul",
                     order.bones_remaining, order.wood_remaining
                 )
+            } else if !has_refine_worker(ctx) {
+                format!("Ready · {} · assign a Refine worker", recipe.name)
             } else {
-                format!("Ready · {}", order.recipe.label())
+                format!(
+                    "Ready · {} · Refine worker advances this cycle",
+                    order.recipe.label()
+                )
             }
         },
     );
@@ -116,7 +121,7 @@ pub(super) fn draw_kiln_inspector(
         20.0,
         13.0,
         0.0,
-        if input_status.contains("waiting") {
+        if input_status.contains("waiting") || input_status.contains("assign") {
             dark::WARNING
         } else {
             dark::ACCENT
@@ -229,6 +234,8 @@ pub(super) fn draw_compact_kiln(
                 "Waiting · bones {} · wood {} · Haul, then Refine",
                 order.bones_remaining, order.wood_remaining
             )
+        } else if !has_refine_worker(ctx) {
+            format!("Ready · {} · assign a Refine worker", recipe.name)
         } else {
             format!(
                 "Ready · {} · Refine worker advances this cycle",
@@ -243,7 +250,7 @@ pub(super) fn draw_compact_kiln(
             18.0,
             10.0,
             0.0,
-            if order.bones_remaining > 0 || order.wood_remaining > 0 {
+            if order.bones_remaining > 0 || order.wood_remaining > 0 || !has_refine_worker(ctx) {
                 dark::WARNING
             } else {
                 dark::TEXT_DIM
@@ -261,8 +268,8 @@ pub(super) fn draw_compact_kiln(
     } else {
         draw_text_block(
             &format!(
-                "No active cycle · storage B{} W{}",
-                ctx.session.economy.bones, ctx.session.economy.wood
+                "Recipe · {} · no active cycle · storage B{} W{}",
+                recipe.name, ctx.session.economy.bones, ctx.session.economy.wood
             ),
             sheet.x + 16.0,
             sheet.y + 346.0,
@@ -273,6 +280,14 @@ pub(super) fn draw_compact_kiln(
             dark::TEXT_DIM,
         );
     }
+}
+
+fn has_refine_worker(ctx: &UiContext<'_>) -> bool {
+    ctx.session
+        .workforce
+        .workers
+        .iter()
+        .any(|worker| worker.assignment == crate::state::JobKind::Refine)
 }
 
 fn active_order<'a>(

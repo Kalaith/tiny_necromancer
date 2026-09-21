@@ -283,16 +283,18 @@ fn draw_grave(
         PlotStatus::Dug => ctx.data.text.grave_open_hint.as_str(),
         PlotStatus::Locked => "Unlock this grave from Build when the clearing is ready.",
     };
-    draw_text_block(
-        hint,
-        sheet.x + 16.0,
-        sheet.y + 178.0,
-        sheet.w - 32.0,
-        18.0,
-        11.0,
-        0.0,
-        dark::TEXT_DIM,
-    );
+    if !ctx.help_dismissed {
+        draw_text_block(
+            hint,
+            sheet.x + 16.0,
+            sheet.y + 178.0,
+            sheet.w - 32.0,
+            18.0,
+            11.0,
+            0.0,
+            dark::TEXT_DIM,
+        );
+    }
     if virtual_button(
         Rect::new(sheet.x + 16.0, sheet.y + 202.0, sheet.w - 32.0, 44.0),
         "Gather Wood",

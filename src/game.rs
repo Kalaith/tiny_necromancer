@@ -40,10 +40,14 @@ pub struct Game {
     panel: Panel,
     sheet_collapsed: bool,
     feed_page: usize,
+    research_tree_expanded: bool,
+    help_dismissed: bool,
     placement: Option<BuildingKind>,
     zone_mode: Option<ZoneKind>,
     domain_overlays: DomainOverlays,
 }
+
+const DEFAULT_CAMERA_ZOOM: f32 = 1.15;
 
 pub fn selection_for_tile(
     session: &GameSession,
@@ -101,7 +105,8 @@ impl Game {
         let session = GameSession::new(&data.config);
         let name_generator = NameGenerator::new();
         let motions = movement::MotionState::new(&session);
-        let camera = CameraTransform::new(Vec2::ZERO, 1.0).expect("valid initial camera");
+        let camera =
+            CameraTransform::new(Vec2::ZERO, DEFAULT_CAMERA_ZOOM).expect("valid initial camera");
         let mut game = Self {
             data,
             session,
@@ -122,6 +127,8 @@ impl Game {
             panel: Panel::None,
             sheet_collapsed: true,
             feed_page: 0,
+            research_tree_expanded: false,
+            help_dismissed: false,
             placement: None,
             zone_mode: None,
             domain_overlays: DomainOverlays::default(),
@@ -328,6 +335,8 @@ impl Game {
             touch_claimed: self.touch_claimed,
             sheet_collapsed: self.sheet_collapsed,
             feed_page: self.feed_page,
+            research_tree_expanded: self.research_tree_expanded,
+            help_dismissed: self.help_dismissed,
         };
         for action in ui::draw_game_ui(ctx) {
             self.events.push(action);

@@ -58,20 +58,22 @@ pub(super) fn draw(
             dark::WARNING,
         );
     }
-    draw_text_block(
-        if plot.status == PlotStatus::Dug {
-            ctx.data.text.grave_open_hint.as_str()
-        } else {
-            ctx.data.text.grave_ready_hint.as_str()
-        },
-        panel.x + 18.0,
-        panel.y + 158.0,
-        panel.w - 36.0,
-        54.0,
-        14.0,
-        4.0,
-        dark::TEXT_DIM,
-    );
+    if !ctx.help_dismissed {
+        draw_text_block(
+            if plot.status == PlotStatus::Dug {
+                ctx.data.text.grave_open_hint.as_str()
+            } else {
+                ctx.data.text.grave_ready_hint.as_str()
+            },
+            panel.x + 18.0,
+            panel.y + 158.0,
+            panel.w - 36.0,
+            54.0,
+            14.0,
+            4.0,
+            dark::TEXT_DIM,
+        );
+    }
     if virtual_button(
         Rect::new(panel.x + 18.0, panel.y + 244.0, panel.w - 36.0, 44.0),
         "Assign selected worker · Dig",

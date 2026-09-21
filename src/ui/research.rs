@@ -73,16 +73,13 @@ fn draw_research_choices(
     actions: &mut Vec<UiAction>,
     rect: Rect,
 ) {
-    let techs = [
-        Technology::Gravecraft,
-        Technology::OssuaryLogistics,
-        Technology::DomainStewardship,
-    ];
+    let techs = visible_research_technologies(ctx);
     for (index, technology) in techs.into_iter().enumerate() {
         let y = rect.y + 154.0 + index as f32 * 70.0;
         let complete = ctx.session.research.is_unlocked(technology);
         let reachable = ctx.session.research.can_start(technology);
         let affordable = progression::can_afford_research(ctx.session, ctx.data, technology);
+        let in_progress = ctx.session.research.current == Some(technology);
         draw_surface(
             Rect::new(rect.x + 24.0, y, 600.0, 56.0),
             &SurfaceStyle::new(if complete {
@@ -111,7 +108,18 @@ fn draw_research_choices(
             dark::TEXT_BRIGHT,
         );
         let cost = technology.cost(&ctx.data.config);
-        let cost_text = if affordable {
+        let cost_text = if complete {
+            "Discovered".to_owned()
+        } else if in_progress {
+            "In progress".to_owned()
+        } else if !reachable {
+            format!(
+                "Need {} first",
+                technology
+                    .prerequisite()
+                    .map_or("the previous discovery", Technology::label)
+            )
+        } else if affordable {
             format!("Cost · {}", cost.label())
         } else {
             missing_research_cost(ctx, cost)
@@ -140,7 +148,6 @@ fn draw_research_choices(
             0.0,
             dark::TEXT_DIM,
         );
-        let in_progress = ctx.session.research.current == Some(technology);
         if complete {
             draw_text_block(
                 "DISCOVERED",
@@ -163,26 +170,91 @@ fn draw_research_choices(
                 0.0,
                 dark::ACCENT,
             );
-        } else if virtual_button(
-            Rect::new(rect.x + 478.0, y + 6.0, 124.0, 44.0),
-            if reachable { "Study" } else { "Locked" },
-            reachable && affordable,
-            ButtonTone::Secondary,
-            pointer,
-        ) {
+        } else if reachable
+            && virtual_button(
+                Rect::new(rect.x + 478.0, y + 6.0, 124.0, 44.0),
+                "Study",
+                affordable,
+                ButtonTone::Secondary,
+                pointer,
+            )
+        {
             actions.push(UiAction::StartResearch(technology));
+        } else if !reachable {
+            draw_text_block(
+                "LOCKED",
+                rect.x + 492.0,
+                y + 19.0,
+                110.0,
+                18.0,
+                11.0,
+                0.0,
+                dark::TEXT_DIM,
+            );
         }
+    }
+    let toggle_y = if ctx.research_tree_expanded {
+        rect.y + 384.0
+    } else {
+        rect.y + 244.0
+    };
+    if virtual_button(
+        Rect::new(rect.x + 40.0, toggle_y, 190.0, 40.0),
+        if ctx.research_tree_expanded {
+            "Show next only"
+        } else {
+            "Show full tree"
+        },
+        true,
+        ButtonTone::Secondary,
+        pointer,
+    ) {
+        actions.push(UiAction::ToggleResearchTree);
     }
     draw_text_block(
         "Binding Routines · study it at the completed Work Shed.",
         rect.x + 40.0,
-        rect.y + 384.0,
+        toggle_y + 48.0,
         rect.w - 80.0,
         20.0,
         12.0,
         0.0,
         dark::TEXT_DIM,
     );
+}
+
+pub(super) fn visible_research_technologies(ctx: &UiContext<'_>) -> Vec<Technology> {
+    let all = [
+        Technology::BindingRoutines,
+        Technology::Gravecraft,
+        Technology::OssuaryLogistics,
+        Technology::DomainStewardship,
+    ];
+    if ctx.research_tree_expanded {
+        return all[1..].to_vec();
+    }
+    let mut visible = Vec::new();
+    for technology in all {
+        if technology == Technology::BindingRoutines
+            && ctx.session.research.current == Some(technology)
+        {
+            visible.push(technology);
+            break;
+        }
+        if (technology != Technology::BindingRoutines
+            && ctx.session.research.is_unlocked(technology))
+            || ctx.session.research.current == Some(technology)
+        {
+            visible.push(technology);
+        } else if ctx.session.research.can_start(technology)
+            || (technology == Technology::Gravecraft
+                && ctx.session.research.current == Some(Technology::BindingRoutines))
+        {
+            visible.push(technology);
+            break;
+        }
+    }
+    visible
 }
 
 fn missing_research_cost(ctx: &UiContext<'_>, cost: crate::data::ResearchCost) -> String {

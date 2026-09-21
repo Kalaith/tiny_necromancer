@@ -76,16 +76,20 @@ fn draw_compact_more_panel(
             actions.push(UiAction::TogglePanel(panel));
         }
     }
-    draw_text_block(
-        "Help · select an actor, use its visible action, and tap Done or Cancel to leave a mode.",
-        sheet.x + 16.0,
-        sheet.y + 356.0,
-        sheet.w - 32.0,
-        28.0,
+    if compact_virtual_button(
+        Rect::new(sheet.x + 16.0, sheet.y + 346.0, sheet.w - 32.0, 44.0),
+        if ctx.help_dismissed {
+            "Show context tips"
+        } else {
+            "Hide context tips"
+        },
+        true,
+        ButtonTone::Secondary,
         11.0,
-        3.0,
-        dark::ACCENT,
-    );
+        pointer,
+    ) {
+        actions.push(UiAction::ToggleHelp);
+    }
 }
 
 fn compact_panel_title(title: &str, sheet: Rect) {
@@ -126,6 +130,7 @@ fn draw_compact_build_panel(
         } else {
             format!("B{} W{}", def.bones_cost, def.wood_cost)
         };
+        let availability = progression::building_availability(ctx.session, ctx.data, kind);
         let label = if sheet.w < 500.0 {
             let short_name = match kind {
                 BuildingKind::WorkShed => "Shed",
@@ -136,11 +141,11 @@ fn draw_compact_build_panel(
         } else {
             format!("{} · {cost}", def.name)
         };
-        let unlocked = kind != BuildingKind::OssuaryKiln
-            || ctx
-                .session
-                .research
-                .is_unlocked(Technology::OssuaryLogistics);
+        let label = if let Err(error) = availability.as_ref() {
+            format!("{label} · {}", short_building_blocker(error))
+        } else {
+            label
+        };
         let button = Rect::new(
             sheet.x + 16.0 + (index % 2) as f32 * (half + 10.0),
             sheet.y + 116.0 + (index / 2) as f32 * 52.0,
@@ -150,13 +155,7 @@ fn draw_compact_build_panel(
         if virtual_button(
             button,
             &label,
-            unlocked
-                && ctx.session.phase == GamePhase::Playing
-                && !ctx.session.has_building(kind)
-                && !ctx.session.building_in_progress(kind)
-                && e.bones >= def.bones_cost
-                && e.mana >= def.mana_cost
-                && e.wood >= def.wood_cost,
+            availability.is_ok() && ctx.session.phase == GamePhase::Playing,
             ButtonTone::Primary,
             pointer,
         ) {
@@ -199,6 +198,18 @@ fn draw_compact_build_panel(
                 dark::WARNING,
             );
         }
+    }
+}
+
+fn short_building_blocker(error: &str) -> String {
+    if error.starts_with("Study Ossuary Logistics") {
+        "Logistics locked".to_owned()
+    } else if error.starts_with("Need ") {
+        error.trim_end_matches('.').to_owned()
+    } else if error.contains("already present") {
+        "Already built".to_owned()
+    } else {
+        "Unavailable".to_owned()
     }
 }
 
@@ -296,6 +307,31 @@ fn draw_compact_undead_panel(
     ) {
         actions.push(UiAction::Raise(UndeadKind::BruteSkeleton));
     }
+    let mut skeleton_blockers = Vec::new();
+    if ctx.session.economy.bones < skeleton.bones_cost {
+        skeleton_blockers.push(format!(
+            "B{} bones",
+            skeleton.bones_cost - ctx.session.economy.bones
+        ));
+    }
+    if ctx.session.economy.mana < skeleton.mana_cost {
+        skeleton_blockers.push(format!(
+            "M{} mana",
+            skeleton.mana_cost - ctx.session.economy.mana
+        ));
+    }
+    if !skeleton_blockers.is_empty() {
+        draw_text_block(
+            &format!("Need {}", skeleton_blockers.join(", ")),
+            sheet.x + 16.0,
+            sheet.y + 184.0,
+            half,
+            18.0,
+            10.0,
+            0.0,
+            dark::WARNING,
+        );
+    }
     let has_notable = ctx
         .session
         .economy
@@ -321,9 +357,9 @@ fn draw_compact_undead_panel(
     if !brute_blockers.is_empty() {
         draw_text_block(
             &format!("Brute unavailable · need {}.", brute_blockers.join(", ")),
-            sheet.x + 16.0,
+            sheet.x + 26.0 + half,
             sheet.y + 184.0,
-            sheet.w - 32.0,
+            half,
             18.0,
             11.0,
             0.0,
@@ -339,14 +375,13 @@ fn draw_compact_research_panel(
     sheet: Rect,
 ) {
     compact_panel_title("RESEARCH", sheet);
-    let techs = [
-        Technology::Gravecraft,
-        Technology::OssuaryLogistics,
-        Technology::DomainStewardship,
-    ];
-    for (index, technology) in techs.into_iter().enumerate() {
+    let techs = super::super::research::visible_research_technologies(ctx);
+    let tech_count = techs.len();
+    for (index, technology) in techs.iter().copied().enumerate() {
         let y = sheet.y + 110.0 + index as f32 * 54.0;
         let complete = ctx.session.research.is_unlocked(technology);
+        let reachable = ctx.session.research.can_start(technology);
+        let studying = ctx.session.research.current == Some(technology);
         let affordable = progression::can_afford_research(ctx.session, ctx.data, technology);
         draw_text_block(
             technology.label(),
@@ -359,7 +394,18 @@ fn draw_compact_research_panel(
             dark::TEXT_BRIGHT,
         );
         let cost = technology.cost(&ctx.data.config);
-        let cost_text = if affordable {
+        let cost_text = if complete {
+            "Discovered".to_owned()
+        } else if studying {
+            "In progress".to_owned()
+        } else if !reachable {
+            format!(
+                "Need {} first",
+                technology
+                    .prerequisite()
+                    .map_or("the previous discovery", Technology::label)
+            )
+        } else if affordable {
             format!("Cost · {}", cost.label())
         } else {
             let mut missing = Vec::new();
@@ -379,7 +425,7 @@ fn draw_compact_research_panel(
             14.0,
             9.0,
             0.0,
-            if affordable {
+            if affordable && reachable {
                 dark::ACCENT
             } else {
                 dark::WARNING
@@ -402,15 +448,12 @@ fn draw_compact_research_panel(
             Rect::new(sheet.right() - 96.0, y, 80.0, 44.0),
             if complete {
                 "Done"
-            } else if ctx.session.research.current == Some(technology) {
+            } else if studying {
                 "Studying"
             } else {
                 "Study"
             },
-            !complete
-                && ctx.session.research.can_start(technology)
-                && affordable
-                && ctx.session.phase == GamePhase::Playing,
+            !complete && reachable && affordable && ctx.session.phase == GamePhase::Playing,
             if complete {
                 ButtonTone::Secondary
             } else {
@@ -422,10 +465,25 @@ fn draw_compact_research_panel(
             actions.push(UiAction::StartResearch(technology));
         }
     }
+    let toggle_y = sheet.y + 110.0 + (tech_count as f32 * 54.0) + 8.0;
+    if compact_virtual_button(
+        Rect::new(sheet.x + 16.0, toggle_y, sheet.w - 32.0, 40.0),
+        if ctx.research_tree_expanded {
+            "Show next discovery only"
+        } else {
+            "Show full research tree"
+        },
+        true,
+        ButtonTone::Secondary,
+        11.0,
+        pointer,
+    ) {
+        actions.push(UiAction::ToggleResearchTree);
+    }
     draw_text_block(
         "Binding Routines is studied at the Work Shed.",
         sheet.x + 16.0,
-        sheet.y + 278.0,
+        toggle_y + 48.0,
         sheet.w - 32.0,
         18.0,
         10.0,
@@ -445,20 +503,8 @@ pub(super) fn compact_advisory_label(title: &str) -> &'static str {
     }
 }
 
-pub(super) fn compact_advisory_action(ctx: &UiContext<'_>, target: Selection) -> UiAction {
-    match target {
-        Selection::Worker(index) => UiAction::SelectWorker(index),
-        Selection::Ground(tile) => UiAction::SelectTile(tile),
-        Selection::Grave(index) => ctx.session.world.plots.get(index).map_or(
-            UiAction::SelectTile(ctx.session.world.stockpile_position()),
-            |plot| UiAction::SelectTile(plot.position),
-        ),
-        Selection::Necromancer => UiAction::SelectNecromancer,
-        Selection::Building(index) => ctx.session.world.buildings.get(index).map_or(
-            UiAction::SelectTile(ctx.session.world.stockpile_position()),
-            |building| UiAction::SelectTile(building.position),
-        ),
-    }
+pub(super) fn compact_advisory_action(_ctx: &UiContext<'_>, target: Selection) -> UiAction {
+    UiAction::RevealSelection(target)
 }
 
 fn draw_compact_feed_panel(
@@ -524,14 +570,7 @@ fn draw_compact_feed_panel(
         actions.push(UiAction::TogglePanel(Panel::None));
     }
     let page_size = 3;
-    let page_count = ctx
-        .session
-        .pressure
-        .feed
-        .len()
-        .saturating_sub(1)
-        / page_size
-        + 1;
+    let page_count = ctx.session.pressure.feed.len().saturating_sub(1) / page_size + 1;
     let page = ctx.feed_page.min(page_count.saturating_sub(1));
     for (index, entry) in ctx
         .session

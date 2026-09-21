@@ -323,6 +323,40 @@ pub fn can_afford_research(session: &GameSession, data: &GameData, technology: T
     session.economy.bones >= cost.bones && session.economy.mana >= cost.mana
 }
 
+pub fn building_availability(
+    session: &GameSession,
+    data: &GameData,
+    kind: BuildingKind,
+) -> Result<(), String> {
+    if kind == BuildingKind::OssuaryKiln
+        && !session.research.is_unlocked(Technology::OssuaryLogistics)
+    {
+        return Err("Study Ossuary Logistics before raising a kiln.".to_owned());
+    }
+    if session.has_building(kind) || session.building_in_progress(kind) {
+        return Err("That building is already present or under construction.".to_owned());
+    }
+    let def = data
+        .buildings
+        .get(kind.id())
+        .ok_or_else(|| format!("Building recipe is missing for {}.", kind.id()))?;
+    let mut missing = Vec::new();
+    if session.economy.bones < def.bones_cost {
+        missing.push(format!("{} bones", def.bones_cost - session.economy.bones));
+    }
+    if session.economy.mana < def.mana_cost {
+        missing.push(format!("{} mana", def.mana_cost - session.economy.mana));
+    }
+    if session.economy.wood < def.wood_cost {
+        missing.push(format!("{} wood", def.wood_cost - session.economy.wood));
+    }
+    if missing.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("Need {}.", missing.join(" + ")))
+    }
+}
+
 pub fn advance_research(session: &mut GameSession, data: &GameData, dt: f32) -> Option<String> {
     let technology = session.research.current?;
     let duration = technology.duration(&data.config);

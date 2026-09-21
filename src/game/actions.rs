@@ -51,6 +51,11 @@ impl Game {
             UiAction::PageFeed(delta) => self.page_feed(delta),
             UiAction::ClearSelection => self.clear_selection(),
             UiAction::ToggleCompactSheet => self.toggle_compact_sheet(),
+            UiAction::ToggleResearchTree => {
+                self.research_tree_expanded = !self.research_tree_expanded
+            }
+            UiAction::ToggleHelp => self.help_dismissed = !self.help_dismissed,
+            UiAction::RevealSelection(selection) => self.reveal_selection(selection),
         }
         suspicion::update_stage(&mut self.session, &self.data);
         progression::check_victory(&mut self.session, &self.data);
@@ -66,6 +71,8 @@ impl Game {
         self.panel = Panel::None;
         self.sheet_collapsed = true;
         self.feed_page = 0;
+        self.research_tree_expanded = false;
+        self.help_dismissed = false;
         self.placement = None;
         self.zone_mode = None;
         self.domain_overlays = DomainOverlays::default();
@@ -97,6 +104,27 @@ impl Game {
         self.session.world.selected = Some(Selection::Necromancer);
     }
 
+    fn reveal_selection(&mut self, selection: Selection) {
+        match selection {
+            Selection::Worker(index) => self.select_worker(index),
+            Selection::Necromancer => self.select_necromancer(),
+            Selection::Grave(index) => {
+                if let Some(plot) = self.session.world.plots.get(index) {
+                    self.select_tile(plot.position);
+                }
+            }
+            Selection::Building(index) => {
+                if let Some(building) = self.session.world.buildings.get(index) {
+                    self.select_tile(building.position);
+                }
+            }
+            Selection::Ground(tile) => self.select_tile(tile),
+        }
+        self.panel = Panel::None;
+        self.sheet_collapsed = false;
+        self.camera_focus_pending = true;
+    }
+
     fn assign_job(&mut self, job: crate::state::JobKind) {
         let result = jobs::assign_job(&mut self.session, job);
         self.notify_result(result);
@@ -111,6 +139,10 @@ impl Game {
     }
 
     fn begin_placement(&mut self, kind: crate::state::BuildingKind) {
+        if let Err(error) = progression::building_availability(&self.session, &self.data, kind) {
+            self.notifications.warning(error);
+            return;
+        }
         self.placement = Some(kind);
         self.panel = Panel::None;
     }
@@ -500,6 +532,8 @@ impl Game {
                 self.panel = Panel::None;
                 self.sheet_collapsed = true;
                 self.feed_page = 0;
+                self.research_tree_expanded = false;
+                self.help_dismissed = false;
                 self.placement = None;
                 self.zone_mode = None;
                 self.camera_drag = None;
