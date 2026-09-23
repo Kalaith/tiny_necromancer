@@ -43,3 +43,26 @@ The minimum-size review cannot pass while required controls are obscured.
 Evidence: [edge rejection](verification/browser-placement-edge.jpg),
 [portrait commands](verification/browser-minimum.jpg), and
 [portrait pause](verification/browser-paused-minimum.jpg).
+
+## 2026-09-23 — research, Domain, and Notes
+
+Progressed through the visible gameplay controls: built the Work Shed, used
+Study bindings, then researched Gravecraft, Ossuary Logistics, and Domain
+Stewardship. Binding Routines exposed Orders and Research in the desktop dock;
+later discoveries exposed Zones and Domain. Costs, active research, prerequisite
+blockers, completion, and the full-tree toggle were inspected across 1280 × 720,
+800 × 600, and 360 × 640 live canvases.
+
+Opened Domain at all three sizes. Enabling Routes remained enabled across
+resizes. Cycling Balanced to Secure at 360 × 640 updated both the policy label
+and notification. This run had one worker and no marked districts; populated
+district coverage and kiln ledgers are not established by this check.
+
+Opened History / Notes at 360 × 640 after research produced a full seven-entry
+history. Three entries and the Close control remained readable. The host's
+Support widget covered Earlier, preventing an unobstructed paging check.
+
+Evidence: [research unlock](verification/browser-research-unlock.jpg),
+[portrait research](verification/browser-research-minimum.jpg),
+[portrait Domain](verification/browser-domain-minimum.jpg), and
+[portrait Notes](verification/browser-notes-minimum.jpg).
