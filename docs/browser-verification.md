@@ -66,3 +66,31 @@ Evidence: [research unlock](verification/browser-research-unlock.jpg),
 [portrait research](verification/browser-research-minimum.jpg),
 [portrait Domain](verification/browser-domain-minimum.jpg), and
 [portrait Notes](verification/browser-notes-minimum.jpg).
+
+### Follow-up within the same review
+
+Marked a Work tile over Grave 02 through Zones → Work → tap tile → Done.
+Domain reported one marked tile, Work staffing and route coverage of 1/1,
+and the Work +15% rule. At another point it reported an unstaffed tile and
+exposed Assign work, which navigated to the affected grave. Rechecked the
+populated Work summary at 360 × 640; replaced its earlier empty-state capture.
+See [desktop Domain](verification/browser-domain.jpg).
+
+The desktop Notes archive displayed all seven entries and its Close control
+without overlap. At 800 × 600 it reflowed into three entries with paging, but
+the host widget covered Earlier there too. See
+[desktop Notes](verification/browser-notes.jpg). Unobstructed compact paging,
+Storage/Patrol districts, production ledgers, kiln, market, and failure-state
+recovery remain unverified; the host overlap prevents accepting the compact
+visual review. Physical touch and multitouch were not available in this
+browser automation API.
+
+Saved the progressed cemetery through the visible pause menu and observed
+“Saved the cemetery.” The preview origin's save now has all four discoveries,
+the completed shed, three opened plots, and one marked Work tile, so the next
+review can use Continue. Restored the browser viewport override afterward.
+
+This pass changed only verification documentation, captures, and the remaining
+task list. No game code or publishing inputs changed; build, Clippy, tests,
+native capture, and publishing were therefore not rerun. Each evidence batch
+passed `git diff --check` before commit.
