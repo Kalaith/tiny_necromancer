@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "endpoint": "https://webhatchery.au/game_analytics/api/v1/events",
+  "game": "tiny_necromancer",
+  "write_key": "hs-f8a4fabb4ac39412cd4be54e87895342013c2e28b8057b75"
+}

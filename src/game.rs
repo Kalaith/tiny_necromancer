@@ -94,6 +94,10 @@ pub fn selection_for_tile(
 }
 
 impl Game {
+    pub fn analytics_playing(&self) -> bool {
+        self.session.phase == crate::state::GamePhase::Playing
+    }
+
     pub async fn new() -> Self {
         let data = GameData::load()
             .unwrap_or_else(|error| panic!("Tiny Necromancer data failed validation: {error}"));
