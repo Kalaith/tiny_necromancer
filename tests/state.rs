@@ -52,6 +52,22 @@ fn legacy_save_migrates_to_a_playable_session() {
     assert_eq!(migrated.version, data.config.version);
     assert_eq!(migrated.economy.bones, 42);
     assert_eq!(migrated.phase, GamePhase::Playing);
+    let nested = serde_json::json!({ "player": { "points": 42, "energy": 99.0, "turn": 3 } });
+    assert!(migrate_save_value(None, nested, &data.config).is_ok());
+    for invalid in [
+        serde_json::json!({}),
+        serde_json::json!({"player": {}}),
+        serde_json::json!({"points": 42}),
+        serde_json::json!({"points": -1, "energy": 10, "turn": 1}),
+        serde_json::json!({"points": 1, "energy": -1, "turn": 1}),
+        serde_json::json!({"points": 1, "energy": data.config.max_mana + 1, "turn": 1}),
+        serde_json::json!({"points": 1, "energy": 10, "turn": 0}),
+    ] {
+        assert!(
+            migrate_save_value(None, invalid.clone(), &data.config).is_err(),
+            "{invalid}"
+        );
+    }
 }
 #[test]
 fn zone_helpers_expose_storage_and_patrol_anchors() {

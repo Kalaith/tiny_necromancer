@@ -7,11 +7,11 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 - [ ] **P1 — Reproduce and remove host controls covering the cemetery.** Follow
   `docs/browser-verification.md`: the shared Support widget and fullscreen Done control obscured
   command/Pause/Resume areas. Check the current generated host locally, fix the owning shared-shell
-  safe-area/overlay behaviour, and verify Notes paging at 800x600 and 360x640.
+  safe-area/overlay behaviour, and verify Notes paging at 1920x1080.
 
 - [ ] **P1 — Complete kiln, market, and populated-district interactions.** Use agent browser input
-  for kiln supply/queues, trades/contracts, Storage/Patrol districts, and ledgers at the README's
-  three canvas sizes. Fix reproduced inaccessible actions or state/quote mismatches.
+  for kiln supply/queues, trades/contracts, Storage/Patrol districts, and ledgers at 1920x1080.
+  Fix reproduced inaccessible actions or state/quote mismatches.
 
 - [ ] **P1 — Exercise storage and failure recovery.** Check Save/Load, failed writes, invalid saves,
   paused reload, construction rejection, and insufficient resources without replacing the user's

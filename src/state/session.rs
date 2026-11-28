@@ -331,26 +331,34 @@ pub fn migrate_save_value(
     }
     let legacy: LegacySave = serde_json::from_value(payload)
         .map_err(|error| format!("Unsupported save format {:?}: {error}", detected_version))?;
-    let mut session = GameSession::new(config);
     let legacy_player = legacy.player;
-    if let Some(points) = legacy
-        .points
-        .or_else(|| legacy_player.as_ref().and_then(|player| player.points))
+    let fields = match (legacy.points, legacy.energy, legacy.turn, legacy_player) {
+        (Some(points), Some(energy), Some(turn), None) => Some((points, energy, turn)),
+        (
+            None,
+            None,
+            None,
+            Some(LegacyPlayer {
+                points: Some(points),
+                energy: Some(energy),
+                turn: Some(turn),
+            }),
+        ) => Some((points, energy, turn)),
+        _ => None,
+    };
+    let (points, energy, turn) = fields
+        .ok_or_else(|| "Unsupported legacy save: expected points, energy and turn".to_owned())?;
+    if !(0..=i32::MAX as i64).contains(&points)
+        || !energy.is_finite()
+        || !(0.0..=config.max_mana as f32).contains(&energy)
+        || turn == 0
     {
-        session.economy.bones = points.clamp(0, i32::MAX as i64) as i32;
+        return Err("Invalid legacy save: points, energy, or turn is out of range".to_owned());
     }
-    if let Some(energy) = legacy
-        .energy
-        .or_else(|| legacy_player.as_ref().and_then(|player| player.energy))
-    {
-        session.economy.mana = energy.max(0.0) as i32;
-    }
-    if let Some(turn) = legacy
-        .turn
-        .or_else(|| legacy_player.as_ref().and_then(|player| player.turn))
-    {
-        session.progress.elapsed_seconds = turn.saturating_sub(1) as f32 * config.tick_seconds;
-    }
+    let mut session = GameSession::new(config);
+    session.economy.bones = points as i32;
+    session.economy.mana = energy as i32;
+    session.progress.elapsed_seconds = (turn - 1) as f32 * config.tick_seconds;
     session.phase = GamePhase::Playing;
     Ok(session.to_save(&config.version))
 }
