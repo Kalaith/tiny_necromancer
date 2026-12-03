@@ -256,7 +256,12 @@ ready.
 ## 7. UI and interaction flow
 
 The main menu shows the game identity and visible **New Game** / **Continue**
-targets. Playing shows the world first, then status, inspector, field notes,
+targets, with a quieter **Settings** route beneath them; the pause menu offers
+the same route below Resume, Save, and Load. Settings holds device preferences
+only — **Fullscreen** and **Reduced motion** — as whole-row tap targets that
+apply at once and persist through the toolkit `GameSettings`. A failed write
+keeps the change for the session and shows the reason with **Retry save**.
+Web play starts windowed because browsers require a tap before fullscreen. Playing shows the world first, then status, inspector, field notes,
 and command dock. Panels return `UiAction` intents; `Game` applies those intents
 to the session through the engine services.
 

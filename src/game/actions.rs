@@ -56,6 +56,11 @@ impl Game {
             }
             UiAction::ToggleHelp => self.help_dismissed = !self.help_dismissed,
             UiAction::RevealSelection(selection) => self.reveal_selection(selection),
+            UiAction::OpenSettings => self.open_settings(),
+            UiAction::CloseSettings => self.close_settings(),
+            UiAction::ToggleFullscreen => self.toggle_fullscreen(),
+            UiAction::ToggleReducedMotion => self.toggle_reduced_motion(),
+            UiAction::RetrySettingsSave => self.save_preferences(),
         }
         suspicion::update_stage(&mut self.session, &self.data);
         progression::check_victory(&mut self.session, &self.data);

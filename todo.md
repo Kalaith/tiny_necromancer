@@ -17,9 +17,6 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
   paused reload, construction rejection, and insufficient resources without replacing the user's
   existing saves. Preserve state and show a visible retry/back action when an operation fails.
 
-- [ ] **P1 — Add persisted Settings and Fullscreen.** Expose a visible route from title and
-  cemetery, report preference-save failures, and respect browser gesture/native startup behaviour.
-
 - [ ] **P2 — Verify multi-pointer input with agent tooling.** Use emulated touch to exercise
   selection, placement/cancel, pan/pinch, and picking after resize. Diagnose the historical
   click/drag discrepancy before altering input semantics; keep rendering-only captures separate from

@@ -36,6 +36,8 @@ impl Game {
         self.placement = None;
         self.zone_mode = None;
         self.domain_overlays = DomainOverlays::default();
+        self.settings_open = false;
+        self.settings_error = None;
         match base_scene {
             "menu" | "gameplay" | "scrolled" => {}
             "research" => self.prepare_capture_research(),
@@ -73,6 +75,10 @@ impl Game {
                 self.placement = Some(BuildingKind::WorkShed);
             }
             "paused" => self.session.phase = GamePhase::Paused,
+            "settings" => {
+                self.session.phase = GamePhase::Paused;
+                self.settings_open = true;
+            }
             "event" => {
                 self.session.pressure.suspicion = self.data.config.suspicion_thresholds[0];
                 self.session.pressure.stage = SuspicionStage::Rumour;

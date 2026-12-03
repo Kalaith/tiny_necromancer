@@ -3,15 +3,10 @@
 use macroquad::prelude::*;
 use macroquad_toolkit::capture;
 
-use tiny_necromancer::{game::Game, ui};
+use tiny_necromancer::game::Game;
 
 fn window_conf() -> Conf {
-    capture::capture_window_conf(
-        "TINY_NECROMANCER",
-        "Game",
-        1920,
-        1080,
-    )
+    capture::capture_window_conf("TINY_NECROMANCER", "Game", 1920, 1080)
 }
 
 #[macroquad::main(window_conf)]
@@ -30,6 +25,8 @@ async fn main() {
         }
         return;
     }
+
+    game.load_preferences();
 
     let mut analytics = macroquad_toolkit::analytics::GameAnalytics::start(
         include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/analytics.json")),

@@ -57,6 +57,7 @@ param(
         "building",
         "kiln",
         "paused",
+        "settings",
         "event",
         "victory",
         "zoomed"

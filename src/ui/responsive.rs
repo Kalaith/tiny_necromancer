@@ -20,6 +20,10 @@ pub(super) fn draw_compact_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
     };
     let mut actions = Vec::new();
     super::world::draw_world_scene(&ctx);
+    if ctx.settings_open {
+        super::settings::draw_settings(&ctx, pointer, &mut actions);
+        return actions;
+    }
     if ctx.session.phase == GamePhase::MainMenu {
         draw_compact_menu(&ctx, pointer, &mut actions);
         return actions;
@@ -246,7 +250,7 @@ fn draw_compact_menu(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<Ui
         18.0,
         ctx.layout.logical_height * 0.24,
         ctx.layout.logical_width - 36.0,
-        246.0,
+        290.0,
     );
     draw_surface(
         rect,
@@ -301,12 +305,21 @@ fn draw_compact_menu(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<Ui
             "No saved cemetery yet."
         },
         rect.x + 18.0,
-        rect.y + 184.0,
+        rect.y + 176.0,
         rect.w - 36.0,
         22.0,
         13.0,
         dark::TEXT_DIM,
     );
+    if virtual_button(
+        Rect::new(rect.x + (rect.w - 160.0) * 0.5, rect.y + 220.0, 160.0, 44.0),
+        "Settings",
+        true,
+        ButtonTone::Secondary,
+        pointer,
+    ) {
+        actions.push(UiAction::OpenSettings);
+    }
 }
 
 fn draw_compact_sheet(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAction>) {
@@ -330,6 +343,10 @@ fn draw_compact_sheet(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<U
         &SurfaceStyle::new(Color::new(0.045, 0.055, 0.055, 0.98))
             .with_border(1.0, Color::new(0.58, 0.70, 0.62, 0.80)),
     );
+    if ctx.session.phase == GamePhase::Paused {
+        draw_compact_pause_sheet(ctx, pointer, actions, sheet);
+        return;
+    }
     draw_text_block(
         "COMMAND SHEET",
         sheet.x + 12.0,
@@ -340,10 +357,6 @@ fn draw_compact_sheet(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<U
         0.0,
         dark::TEXT_DIM,
     );
-    if ctx.session.phase == GamePhase::Paused {
-        draw_compact_pause_sheet(ctx, pointer, actions, sheet);
-        return;
-    }
     draw_compact_navigation(ctx, pointer, actions, sheet);
     if ctx.panel == Panel::None {
         draw_compact_selection(ctx, pointer, actions, sheet);
@@ -414,13 +427,23 @@ fn draw_compact_pause_sheet(
             "No saved cemetery yet; Save creates one now."
         },
         sheet.x + 16.0,
-        sheet.y + 146.0,
+        sheet.y + 140.0,
         sheet.w - 32.0,
         22.0,
         12.0,
         0.0,
         dark::TEXT_DIM,
     );
+    if compact_virtual_button(
+        Rect::new(sheet.x + 16.0, sheet.y + 176.0, button_width, 44.0),
+        "Settings",
+        true,
+        ButtonTone::Secondary,
+        12.0,
+        pointer,
+    ) {
+        actions.push(UiAction::OpenSettings);
+    }
 }
 
 fn draw_compact_navigation(
