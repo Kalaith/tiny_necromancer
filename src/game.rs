@@ -14,13 +14,11 @@ use macroquad_toolkit::input::{TouchGesture, TouchGestureFrame};
 use macroquad_toolkit::notifications::{
     NotificationAnchor, NotificationManager, NotificationRenderConfig,
 };
-use macroquad_toolkit::prelude::{begin_virtual_ui_frame, dark, end_virtual_ui_frame, InputState};
-use macroquad_toolkit::settings::GameSettings;
+use macroquad_toolkit::prelude::{begin_virtual_ui_frame, dark, end_virtual_ui_frame};
 use macroquad_toolkit::ui::VirtualUi;
 
 mod actions;
 mod capture;
-mod preferences;
 
 pub struct Game {
     data: GameData,
@@ -47,9 +45,6 @@ pub struct Game {
     placement: Option<BuildingKind>,
     zone_mode: Option<ZoneKind>,
     domain_overlays: DomainOverlays,
-    settings: GameSettings,
-    settings_open: bool,
-    settings_error: Option<String>,
 }
 
 const DEFAULT_CAMERA_ZOOM: f32 = 1.15;
@@ -103,6 +98,27 @@ impl Game {
         self.session.phase == crate::state::GamePhase::Playing
     }
 
+    /// Whether a cemetery is in play, for the shared menu's in-game entries.
+    pub fn in_game(&self) -> bool {
+        self.session.phase != GamePhase::MainMenu
+    }
+
+    /// React to the shared Escape menu.
+    pub fn handle_menu(&mut self, event: macroquad_toolkit::menu::MenuEvent) {
+        use macroquad_toolkit::menu::MenuEvent;
+        match event {
+            MenuEvent::ExitToMenu => {
+                self.placement = None;
+                self.zone_mode = None;
+                self.panel = Panel::None;
+                self.session.phase = GamePhase::MainMenu;
+            }
+            MenuEvent::Action("save") => self.events.push(UiAction::Save),
+            MenuEvent::Action("load") => self.events.push(UiAction::Load),
+            MenuEvent::SettingsApplied(_) | MenuEvent::Action(_) => {}
+        }
+    }
+
     pub async fn new() -> Self {
         let data = GameData::load()
             .unwrap_or_else(|error| panic!("Tiny Necromancer data failed validation: {error}"));
@@ -141,9 +157,6 @@ impl Game {
             placement: None,
             zone_mode: None,
             domain_overlays: DomainOverlays::default(),
-            settings: GameSettings::default(),
-            settings_open: false,
-            settings_error: None,
         };
         game.refresh_save_state();
         game
@@ -152,22 +165,20 @@ impl Game {
     pub fn update(&mut self, dt: f32) {
         let frame_dt = dt.min(0.1);
         self.name_generator.poll(frame_dt);
-        let input = InputState::capture();
-        if input.escape_pressed {
-            if self.settings_open {
-                self.events.push(UiAction::CloseSettings);
-            } else if self.placement.is_some() || self.zone_mode.is_some() {
+        // Escape cancels placement or closes a panel; otherwise it opens the
+        // shared menu.
+        let placing = self.placement.is_some() || self.zone_mode.is_some();
+        if (placing || self.panel != Panel::None) && macroquad_toolkit::menu::take_escape() {
+            if placing {
                 self.events.push(UiAction::CancelPlacement);
-            } else if self.panel != Panel::None {
-                self.events.push(UiAction::TogglePanel(Panel::None));
             } else {
-                self.events.push(UiAction::TogglePause);
+                self.events.push(UiAction::TogglePanel(Panel::None));
             }
         }
-        if is_key_pressed(KeyCode::S) && !self.settings_open {
+        if is_key_pressed(KeyCode::S) {
             self.events.push(UiAction::Save);
         }
-        if is_key_pressed(KeyCode::L) && !self.settings_open {
+        if is_key_pressed(KeyCode::L) {
             self.events.push(UiAction::Load);
         }
         self.update_camera();
@@ -192,11 +203,12 @@ impl Game {
                 }
             }
         }
-        let frozen =
-            self.session.phase == GamePhase::Paused || self.session.pressure.active_event.is_some();
+        let frozen = self.session.pressure.active_event.is_some();
         self.motions.update(&self.session, frame_dt, frozen);
-        self.animation
-            .update(frame_dt, frozen || self.settings.reduced_motion);
+        self.animation.update(
+            frame_dt,
+            frozen || macroquad_toolkit::menu::settings().reduced_motion,
+        );
         self.notifications.update(frame_dt);
     }
 
@@ -207,9 +219,7 @@ impl Game {
         } else {
             VirtualUi::new(ui::LOGICAL_WIDTH, ui::LOGICAL_HEIGHT)
         };
-        let sheet_is_collapsed = self.sheet_collapsed
-            && self.panel == Panel::None
-            && self.session.phase != GamePhase::Paused;
+        let sheet_is_collapsed = self.sheet_collapsed && self.panel == Panel::None;
         let layout = ui::UiLayout::for_dimensions_with_sheet(
             viewport.logical_width,
             viewport.logical_height,
@@ -227,12 +237,6 @@ impl Game {
             self.camera_focus_pending = false;
         }
         let touch_frame = self.touch_gesture.update();
-        if self.settings_open {
-            self.touch_claimed = false;
-            self.touch_camera_owned = false;
-            self.camera_drag = None;
-            return;
-        }
         self.touch_claimed = false;
         if touch_frame.active {
             let frame = TouchGestureFrame {
@@ -329,9 +333,7 @@ impl Game {
         } else {
             begin_virtual_ui_frame(ui::LOGICAL_WIDTH, ui::LOGICAL_HEIGHT)
         };
-        let sheet_is_collapsed = self.sheet_collapsed
-            && self.panel == Panel::None
-            && self.session.phase != GamePhase::Paused;
+        let sheet_is_collapsed = self.sheet_collapsed && self.panel == Panel::None;
         let layout = ui::UiLayout::for_dimensions_with_sheet(
             virtual_ui.logical_width,
             virtual_ui.logical_height,
@@ -358,9 +360,6 @@ impl Game {
             feed_page: self.feed_page,
             research_tree_expanded: self.research_tree_expanded,
             help_dismissed: self.help_dismissed,
-            settings: &self.settings,
-            settings_open: self.settings_open,
-            settings_error: self.settings_error.as_deref(),
         };
         for action in ui::draw_game_ui(ctx) {
             self.events.push(action);

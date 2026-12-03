@@ -29,18 +29,7 @@ pub(super) fn draw_compact_status(
     if show_undead_card {
         draw_compact_undead_card(ctx, card_width);
     }
-    if compact_virtual_button(
-        pause,
-        if ctx.session.phase == GamePhase::Paused {
-            "Resume"
-        } else {
-            "Pause"
-        },
-        true,
-        ButtonTone::Secondary,
-        13.0,
-        pointer,
-    ) {
+    if compact_virtual_button(pause, "Menu", true, ButtonTone::Secondary, 13.0, pointer) {
         actions.push(UiAction::TogglePause);
     }
     let suspicion = compact_suspicion_text(ctx, show_undead_card);

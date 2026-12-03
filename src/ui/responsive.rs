@@ -20,10 +20,6 @@ pub(super) fn draw_compact_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
     };
     let mut actions = Vec::new();
     super::world::draw_world_scene(&ctx);
-    if ctx.settings_open {
-        super::settings::draw_settings(&ctx, pointer, &mut actions);
-        return actions;
-    }
     if ctx.session.phase == GamePhase::MainMenu {
         draw_compact_menu(&ctx, pointer, &mut actions);
         return actions;
@@ -38,7 +34,7 @@ pub(super) fn draw_compact_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
         draw_compact_phase_overlay(&ctx, pointer, &mut actions);
         return actions;
     }
-    if ctx.sheet_collapsed && ctx.panel == Panel::None && ctx.session.phase != GamePhase::Paused {
+    if ctx.sheet_collapsed && ctx.panel == Panel::None {
         draw_compact_collapsed_sheet(&ctx, pointer, &mut actions);
         return actions;
     }
@@ -166,9 +162,7 @@ fn draw_compact_camera_controls(
     pointer: Pointer,
     actions: &mut Vec<UiAction>,
 ) {
-    if ctx.session.pressure.active_event.is_some()
-        || !matches!(ctx.session.phase, GamePhase::Playing | GamePhase::Paused)
-    {
+    if ctx.session.pressure.active_event.is_some() || ctx.session.phase != GamePhase::Playing {
         return;
     }
     let [zoom_in, zoom_out, recenter] = ctx.layout.compact_camera_controls();
@@ -316,18 +310,16 @@ fn draw_compact_menu(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<Ui
 
 fn draw_compact_sheet(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAction>) {
     let sheet = ctx.layout.sheet_rect;
-    if ctx.session.phase != GamePhase::Paused {
-        if let Some(toggle) = ctx.layout.compact_sheet_toggle() {
-            if compact_virtual_button(
-                toggle,
-                "Hide actions",
-                true,
-                ButtonTone::Secondary,
-                11.0,
-                pointer,
-            ) {
-                actions.push(UiAction::ToggleCompactSheet);
-            }
+    if let Some(toggle) = ctx.layout.compact_sheet_toggle() {
+        if compact_virtual_button(
+            toggle,
+            "Hide actions",
+            true,
+            ButtonTone::Secondary,
+            11.0,
+            pointer,
+        ) {
+            actions.push(UiAction::ToggleCompactSheet);
         }
     }
     draw_surface(
@@ -335,10 +327,6 @@ fn draw_compact_sheet(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<U
         &SurfaceStyle::new(Color::new(0.045, 0.055, 0.055, 0.98))
             .with_border(1.0, Color::new(0.58, 0.70, 0.62, 0.80)),
     );
-    if ctx.session.phase == GamePhase::Paused {
-        draw_compact_pause_sheet(ctx, pointer, actions, sheet);
-        return;
-    }
     draw_text_block(
         "COMMAND SHEET",
         sheet.x + 12.0,
@@ -354,87 +342,6 @@ fn draw_compact_sheet(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<U
         draw_compact_selection(ctx, pointer, actions, sheet);
     } else {
         panels::draw_compact_panel(ctx, pointer, actions, sheet);
-    }
-}
-
-fn draw_compact_pause_sheet(
-    ctx: &UiContext<'_>,
-    pointer: Pointer,
-    actions: &mut Vec<UiAction>,
-    sheet: Rect,
-) {
-    draw_text_block(
-        "PAUSED",
-        sheet.x + 16.0,
-        sheet.y + 12.0,
-        sheet.w - 32.0,
-        24.0,
-        18.0,
-        0.0,
-        dark::WARNING,
-    );
-    draw_text_block(
-        "The cemetery is safe. Save or restore it before returning.",
-        sheet.x + 16.0,
-        sheet.y + 44.0,
-        sheet.w - 32.0,
-        20.0,
-        13.0,
-        0.0,
-        dark::TEXT_DIM,
-    );
-    let button_width = ((sheet.w - 48.0) / 3.0).max(88.0);
-    for (index, (label, enabled, action)) in [
-        ("Resume", true, UiAction::TogglePause),
-        ("Save", true, UiAction::Save),
-        ("Load", ctx.save_exists, UiAction::Load),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        if compact_virtual_button(
-            Rect::new(
-                sheet.x + 16.0 + index as f32 * (button_width + 8.0),
-                sheet.y + 82.0,
-                button_width,
-                48.0,
-            ),
-            label,
-            enabled,
-            if index == 0 {
-                ButtonTone::Positive
-            } else {
-                ButtonTone::Secondary
-            },
-            12.0,
-            pointer,
-        ) {
-            actions.push(action);
-        }
-    }
-    draw_text_block(
-        if ctx.save_exists {
-            "A saved cemetery is available for recovery."
-        } else {
-            "No saved cemetery yet; Save creates one now."
-        },
-        sheet.x + 16.0,
-        sheet.y + 140.0,
-        sheet.w - 32.0,
-        22.0,
-        12.0,
-        0.0,
-        dark::TEXT_DIM,
-    );
-    if compact_virtual_button(
-        Rect::new(sheet.x + 16.0, sheet.y + 176.0, button_width, 44.0),
-        "Settings",
-        true,
-        ButtonTone::Secondary,
-        12.0,
-        pointer,
-    ) {
-        actions.push(UiAction::OpenSettings);
     }
 }
 

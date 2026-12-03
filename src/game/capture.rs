@@ -6,7 +6,7 @@ mod scenes;
 
 use super::Game;
 use crate::data::SuspicionStage;
-use crate::state::{BuildingKind, GamePhase, GameSession};
+use crate::state::{BuildingKind, GameSession};
 use crate::ui::{self, DomainOverlays, Panel};
 use macroquad::prelude::*;
 use macroquad_toolkit::camera::CameraTransform;
@@ -36,8 +36,6 @@ impl Game {
         self.placement = None;
         self.zone_mode = None;
         self.domain_overlays = DomainOverlays::default();
-        self.settings_open = false;
-        self.settings_error = None;
         match base_scene {
             "menu" | "gameplay" | "scrolled" => {}
             "research" => self.prepare_capture_research(),
@@ -74,11 +72,8 @@ impl Game {
                 self.panel = Panel::Build;
                 self.placement = Some(BuildingKind::WorkShed);
             }
-            "paused" => self.session.phase = GamePhase::Paused,
-            "settings" => {
-                self.session.phase = GamePhase::Paused;
-                self.settings_open = true;
-            }
+            "paused" => macroquad_toolkit::menu::open(),
+            "settings" => macroquad_toolkit::menu::open_settings(),
             "event" => {
                 self.session.pressure.suspicion = self.data.config.suspicion_thresholds[0];
                 self.session.pressure.stage = SuspicionStage::Rumour;

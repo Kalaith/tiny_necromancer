@@ -149,7 +149,6 @@ pub(super) fn draw_phase_overlay(
 ) {
     match ctx.session.phase {
         GamePhase::MainMenu => draw_main_menu(ctx, pointer, actions),
-        GamePhase::Paused => draw_paused_overlay(ctx, pointer, actions),
         GamePhase::Victory => draw_victory_overlay(pointer, actions),
         GamePhase::Error => draw_error_overlay(ctx, pointer, actions),
         GamePhase::Playing => {}
@@ -214,8 +213,7 @@ fn draw_main_menu(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAct
     draw_title_utilities(640.0, 498.0, pointer, actions);
 }
 
-/// Quiet title-screen utilities, centred under the play choices. Quit exists
-/// only natively: a browser tab cannot close itself.
+/// Quiet title-screen utilities, centred under the play choices.
 pub(super) fn draw_title_utilities(
     center_x: f32,
     y: f32,
@@ -224,9 +222,7 @@ pub(super) fn draw_title_utilities(
 ) {
     const WIDTH: f32 = 132.0;
     const GAP: f32 = 12.0;
-    let quit = cfg!(not(target_arch = "wasm32"));
-    let total = if quit { WIDTH * 2.0 + GAP } else { WIDTH };
-    let x = center_x - total * 0.5;
+    let x = center_x - (WIDTH * 2.0 + GAP) * 0.5;
     if virtual_button(
         Rect::new(x, y, WIDTH, 44.0),
         "Settings",
@@ -236,90 +232,14 @@ pub(super) fn draw_title_utilities(
     ) {
         actions.push(UiAction::OpenSettings);
     }
-    if quit
-        && virtual_button(
-            Rect::new(x + WIDTH + GAP, y, WIDTH, 44.0),
-            "Quit",
-            true,
-            ButtonTone::Secondary,
-            pointer,
-        )
-    {
+    if virtual_button(
+        Rect::new(x + WIDTH + GAP, y, WIDTH, 44.0),
+        "Exit Game",
+        true,
+        ButtonTone::Secondary,
+        pointer,
+    ) {
         actions.push(UiAction::Quit);
-    }
-}
-
-fn draw_paused_overlay(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAction>) {
-    full_screen_overlay(0.44);
-    let card = Rect::new(440.0, 202.0, 400.0, 316.0);
-    draw_surface(
-        card,
-        &SurfaceStyle::new(Color::new(0.06, 0.06, 0.07, 0.98)).with_border(2.0, dark::ACCENT),
-    );
-    draw_text_centered_in_box(
-        "Paused",
-        card.x,
-        card.y + 30.0,
-        card.w,
-        34.0,
-        28.0,
-        dark::TEXT_BRIGHT,
-    );
-    draw_text_centered_in_box(
-        "The cemetery is holding its breath.",
-        card.x,
-        card.y + 70.0,
-        card.w,
-        22.0,
-        15.0,
-        dark::TEXT_DIM,
-    );
-    let inner_x = card.x + 32.0;
-    let inner_w = card.w - 64.0;
-    if virtual_button(
-        Rect::new(inner_x, card.y + 116.0, inner_w, 52.0),
-        "Resume",
-        true,
-        ButtonTone::Positive,
-        pointer,
-    ) {
-        actions.push(UiAction::TogglePause);
-    }
-    let half = (inner_w - 12.0) * 0.5;
-    if virtual_button(
-        Rect::new(inner_x, card.y + 180.0, half, 44.0),
-        "Save",
-        true,
-        ButtonTone::Secondary,
-        pointer,
-    ) {
-        actions.push(UiAction::Save);
-    }
-    if virtual_button(
-        Rect::new(inner_x + half + 12.0, card.y + 180.0, half, 44.0),
-        "Load",
-        ctx.save_exists,
-        ButtonTone::Secondary,
-        pointer,
-    ) {
-        actions.push(UiAction::Load);
-    }
-    draw_line(
-        inner_x,
-        card.y + 238.0,
-        inner_x + inner_w,
-        card.y + 238.0,
-        1.0,
-        Color::new(1.0, 1.0, 1.0, 0.08),
-    );
-    if virtual_button(
-        Rect::new(card.x + (card.w - 160.0) * 0.5, card.y + 254.0, 160.0, 44.0),
-        "Settings",
-        true,
-        ButtonTone::Secondary,
-        pointer,
-    ) {
-        actions.push(UiAction::OpenSettings);
     }
 }
 

@@ -10,8 +10,8 @@ investigation threshold.
 Tap or click **NEW GAME**. In the cemetery, tap a grave, worker, building, or
 ground tile to select it, then use the visible inspector and command-dock
 buttons to give orders. Building placement includes a visible
-**CANCEL PLACEMENT** button, and **PAUSE**, **RESUME**, **SAVE**, **LOAD**, and
-**SETTINGS** are available as on-screen controls. Desktop players may also right-drag to pan
+**CANCEL PLACEMENT** button, and the **MENU** button (or Esc) opens Resume, Settings,
+Save, Load, Exit to Menu and Exit Game. Desktop players may also right-drag to pan
 and use the mouse wheel to zoom.
 
 The authored loop is:
@@ -38,7 +38,7 @@ controls and readable text.
 | Early play | Decide which grave or worker needs attention; the cemetery is the focus. | Dig, haul, raise, or build from the selected object's visible action surface; costs and suspicion stay beside the action. | Orders, research, zones, and lifetime ledgers appear after they become relevant or through the utility surface. | The world occupies most of the canvas. Tap an actor or grave, then recognize the result in its changed state, motion, or field note. |
 | Placement and zones | Choose a reachable tile without losing the cemetery context. | Place the previewed building or mark/clear the active zone; collision, cost, and a visible Cancel/Done control remain available. | Route policy and district summaries stay in their panels. | The world remains visible above or behind the action surface. Tap targets are highlighted and painting ends through a visible control. |
 | Management | Resolve the current operational problem or choose the next reachable discovery. | Use the highlighted research, order, kiln, market, or district action with its full cost and blocker text. | Detailed history, ledgers, and secondary explanations are disclosed from the relevant panel. | A management sheet replaces the selected-object surface on compact screens and has visible close/collapse controls. |
-| Modal and recovery | Respond to road pressure, pause safely, or recover a save. | Choose one event response, Resume, Save, Load, or Recover/New Game; background gameplay is inert. Settings opens from the title and pause menus as a quiet utility below those choices. | Previous notes remain available through History after transient feedback fades. | Modal controls own input exclusively and are reachable by tap/click without keyboard shortcuts. |
+| Modal and recovery | Respond to road pressure, pause safely, or recover a save. | Choose one event response, Resume, Save, Load, or Recover/New Game; background gameplay is inert. Settings (volume, fullscreen, reduced motion) is the shared settings page, opened from the title or the Esc menu. | Previous notes remain available through History after transient feedback fades. | Modal controls own input exclusively and are reachable by tap/click without keyboard shortcuts. |
 
 Camera framing starts around the first grave, worker, and stockpile, then allows
 the full 10 × 8 cemetery to be reached. Visible zoom and recenter controls and

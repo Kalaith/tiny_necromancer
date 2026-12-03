@@ -36,11 +36,7 @@ pub(super) fn draw_status_strip(
     draw_time_card(ctx);
     if compact_virtual_button(
         pause_control_rect(),
-        if ctx.session.phase == GamePhase::Paused {
-            "Resume"
-        } else {
-            "Pause"
-        },
+        "Menu",
         true,
         ButtonTone::Secondary,
         16.0,

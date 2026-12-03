@@ -29,8 +29,9 @@ pub use workforce::{HaulDestination, HaulPlan, Worker, WorkforceState};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum GamePhase {
     MainMenu,
+    /// Saves made from the old pause screen load straight into play.
+    #[serde(alias = "Paused")]
     Playing,
-    Paused,
     Victory,
     Error,
 }

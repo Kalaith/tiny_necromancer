@@ -13,7 +13,7 @@ impl Game {
     pub(super) fn apply_action(&mut self, action: UiAction) {
         match action {
             UiAction::NewGame => self.start_new_game(),
-            UiAction::TogglePause => self.toggle_pause(),
+            UiAction::TogglePause => macroquad_toolkit::menu::open(),
             UiAction::Save => self.save_game(),
             UiAction::Load => self.load_game(),
             UiAction::SelectWorker(index) => self.select_worker(index),
@@ -56,12 +56,8 @@ impl Game {
             }
             UiAction::ToggleHelp => self.help_dismissed = !self.help_dismissed,
             UiAction::RevealSelection(selection) => self.reveal_selection(selection),
-            UiAction::OpenSettings => self.open_settings(),
-            UiAction::CloseSettings => self.close_settings(),
-            UiAction::ToggleFullscreen => self.toggle_fullscreen(),
-            UiAction::ToggleReducedMotion => self.toggle_reduced_motion(),
-            UiAction::RetrySettingsSave => self.save_preferences(),
-            UiAction::Quit => macroquad::miniquad::window::order_quit(),
+            UiAction::OpenSettings => macroquad_toolkit::menu::open_settings(),
+            UiAction::Quit => macroquad_toolkit::menu::quit_game(),
         }
         suspicion::update_stage(&mut self.session, &self.data);
         progression::check_victory(&mut self.session, &self.data);
@@ -83,20 +79,6 @@ impl Game {
         self.zone_mode = None;
         self.domain_overlays = DomainOverlays::default();
         self.notifications.info(&self.data.text.new_game);
-    }
-
-    fn toggle_pause(&mut self) {
-        self.session.phase = match self.session.phase {
-            GamePhase::Playing => {
-                self.sheet_collapsed = false;
-                GamePhase::Paused
-            }
-            GamePhase::Paused => {
-                self.sheet_collapsed = true;
-                GamePhase::Playing
-            }
-            phase => phase,
-        };
     }
 
     fn select_worker(&mut self, index: usize) {

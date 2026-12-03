@@ -23,7 +23,6 @@ mod panels;
 mod production;
 mod research;
 mod responsive;
-mod settings;
 mod world;
 mod world_feedback;
 
@@ -138,10 +137,6 @@ pub enum UiAction {
     ToggleHelp,
     RevealSelection(Selection),
     OpenSettings,
-    CloseSettings,
-    ToggleFullscreen,
-    ToggleReducedMotion,
-    RetrySettingsSave,
     Quit,
 }
 
@@ -165,9 +160,6 @@ pub struct UiContext<'a> {
     pub feed_page: usize,
     pub research_tree_expanded: bool,
     pub help_dismissed: bool,
-    pub settings: &'a macroquad_toolkit::settings::GameSettings,
-    pub settings_open: bool,
-    pub settings_error: Option<&'a str>,
 }
 
 pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
@@ -182,20 +174,12 @@ pub fn draw_game_ui(ctx: UiContext<'_>) -> Vec<UiAction> {
     };
     let mut actions = Vec::new();
     world::draw_world_scene(&ctx);
-    if ctx.settings_open {
-        settings::draw_settings(&ctx, pointer, &mut actions);
-        return actions;
-    }
     if ctx.session.phase == GamePhase::MainMenu {
         draw_phase_overlay(&ctx, pointer, &mut actions);
         return actions;
     }
-    if ctx.session.pressure.active_event.is_some() || ctx.session.phase == GamePhase::Paused {
-        if let Some(event_id) = &ctx.session.pressure.active_event {
-            draw_event_modal(&ctx, event_id, pointer, &mut actions);
-        } else {
-            draw_phase_overlay(&ctx, pointer, &mut actions);
-        }
+    if let Some(event_id) = &ctx.session.pressure.active_event {
+        draw_event_modal(&ctx, event_id, pointer, &mut actions);
         return actions;
     }
     hud::draw_status_strip(&ctx, pointer, &mut actions);
