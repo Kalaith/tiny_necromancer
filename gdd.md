@@ -256,7 +256,7 @@ ready.
 ## 7. UI and interaction flow
 
 The main menu shows the game identity and visible **New Game** / **Continue**
-targets, with a quieter **Settings** route beneath them; the pause menu offers
+targets, with quieter **Settings** and (desktop only) **Quit** beneath them; the pause menu offers
 the same route below Resume, Save, and Load. Settings holds device preferences
 only — **Fullscreen** and **Reduced motion** — as whole-row tap targets that
 apply at once and persist through the toolkit `GameSettings`. A failed write

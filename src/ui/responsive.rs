@@ -311,15 +311,7 @@ fn draw_compact_menu(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<Ui
         13.0,
         dark::TEXT_DIM,
     );
-    if virtual_button(
-        Rect::new(rect.x + (rect.w - 160.0) * 0.5, rect.y + 220.0, 160.0, 44.0),
-        "Settings",
-        true,
-        ButtonTone::Secondary,
-        pointer,
-    ) {
-        actions.push(UiAction::OpenSettings);
-    }
+    super::components::draw_title_utilities(rect.center().x, rect.y + 220.0, pointer, actions);
 }
 
 fn draw_compact_sheet(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAction>) {

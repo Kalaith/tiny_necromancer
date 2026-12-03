@@ -211,14 +211,41 @@ fn draw_main_menu(ctx: &UiContext<'_>, pointer: Pointer, actions: &mut Vec<UiAct
         13.0,
         dark::TEXT_DIM,
     );
+    draw_title_utilities(640.0, 498.0, pointer, actions);
+}
+
+/// Quiet title-screen utilities, centred under the play choices. Quit exists
+/// only natively: a browser tab cannot close itself.
+pub(super) fn draw_title_utilities(
+    center_x: f32,
+    y: f32,
+    pointer: Pointer,
+    actions: &mut Vec<UiAction>,
+) {
+    const WIDTH: f32 = 132.0;
+    const GAP: f32 = 12.0;
+    let quit = cfg!(not(target_arch = "wasm32"));
+    let total = if quit { WIDTH * 2.0 + GAP } else { WIDTH };
+    let x = center_x - total * 0.5;
     if virtual_button(
-        Rect::new(560.0, 498.0, 160.0, 44.0),
+        Rect::new(x, y, WIDTH, 44.0),
         "Settings",
         true,
         ButtonTone::Secondary,
         pointer,
     ) {
         actions.push(UiAction::OpenSettings);
+    }
+    if quit
+        && virtual_button(
+            Rect::new(x + WIDTH + GAP, y, WIDTH, 44.0),
+            "Quit",
+            true,
+            ButtonTone::Secondary,
+            pointer,
+        )
+    {
+        actions.push(UiAction::Quit);
     }
 }
 

@@ -61,6 +61,7 @@ impl Game {
             UiAction::ToggleFullscreen => self.toggle_fullscreen(),
             UiAction::ToggleReducedMotion => self.toggle_reduced_motion(),
             UiAction::RetrySettingsSave => self.save_preferences(),
+            UiAction::Quit => macroquad::miniquad::window::order_quit(),
         }
         suspicion::update_stage(&mut self.session, &self.data);
         progression::check_victory(&mut self.session, &self.data);

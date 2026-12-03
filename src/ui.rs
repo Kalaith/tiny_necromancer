@@ -142,6 +142,7 @@ pub enum UiAction {
     ToggleFullscreen,
     ToggleReducedMotion,
     RetrySettingsSave,
+    Quit,
 }
 
 pub struct UiContext<'a> {
