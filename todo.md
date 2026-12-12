@@ -24,11 +24,23 @@ local builds and agent-driven input; investigation items are not confirmed bugs.
 
 ## Desktop resolution
 
-- [ ] **P2 - Verify and fix the actual 1920x1080 client area.** Check the default
-  window with a fresh profile and no size overrides. The recorded client output is 1920x1061. Check window borders and work-area clamping.
-  Correct any mismatch while preserving saved choices and smaller viewports.
-  Repeat the hidden capture for `settings` at 1920x1080, confirm the PNG
-  dimensions and check Settings, gameplay layout and pointer alignment.
+- [x] **Verify the windowed desktop ceiling and review the layout.** `src/main.rs`
+  requests 1920x1080. On this 1920x1080 display (1920x1032 work area), a hidden
+  pooled capture requesting a 1920x1080 client failed after three frames:
+  Win32 reports the available client is 1904x1022 inside an outer 1920x1061
+  window. A 1920x1080 client would require a 1936x1119 outer window. This is
+  Windows decoration/work-area clamping, not a missing in-game resolution
+  choice. Keep the current windowed default; do not force fullscreen, enlarge
+  past the display, or change its resolution to chase an unavailable client.
+- [x] Review Settings at 1904x1022, 1264x681 (1280x720 request), and 360x640;
+  gameplay captures are 1888x983 and 344x601 for desktop and minimum requests.
+  The full-window page retains Fullscreen and motion controls. The capture helper
+  forces the actual capture windowed; the displayed toggle is the loaded
+  preference, not an interaction.
+- [ ] Verify real pointer alignment, toggling Fullscreen, and preference
+  persistence through visible interaction on an isolated profile. These hidden
+  captures validate rendering/layout only; they did not interact with the
+  player's settings or saves.
 
 ## UI Simplification
 
